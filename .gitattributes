@@ -1,0 +1,14 @@
+* text=auto eol=lf
+*.bytes binary
+*.wav binary
+*.ttf binary
+*.woff2 binary
+*.jpg binary
+*.png binary
+*.webp binary
+*.mp4 binary
+lib/** linguist-vendored
+*.meta linguist-generated
+*.asset linguist-generated
+*.unity linguist-generated
+assets/*.json linguist-generated

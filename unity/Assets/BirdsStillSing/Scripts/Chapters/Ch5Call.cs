@@ -1,0 +1,418 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace BirdsStillSing
+{
+    /// <summary>5. The call home. Whatever you say, the letters fall off until only "I'm fine" is left. The same thing happens to her.</summary>
+    public class Ch5Call : Chapter
+    {
+        Phone ph;
+        Canary mum;
+        float lit, litT, buzz, mint, dim, dimT;
+        bool falling;
+        /// <summary>True while the player may sing anything he likes, for tests.</summary>
+        public bool Recording => recording;
+
+        public override void Build()
+        {
+            S.Sky("#0a1326", "#172440", "#0a0f1c");
+            S.Amb("#3a5078", "#22243a", .95f);
+            S.Sun(-.55f, .55f, -.55f, "#8fb0ee", 1.05f, .9f);
+            S.Fog("#111b30", 14, 50, .9f);
+            S.bloom = .9f;
+            S.vig = .62f;
+            S.shSize = 7;
+            S.drift = .08f;
+            S.lamp[0].Set(1, 4.2f, 6.5f, 12, "#c9d8ff", .62f);
+            Props.City(S, R, 11, "#ffd28a", new[] { "#2a3a5e", "#324672", "#26345a" }, .34f, 1.9f, -10, 1.25f);
+            var g = new Geo();
+            for (int k = -2; k <= 2; k++)
+                g.Box(.16f, 9, .2f, "#28324a", M.At(k * 3.3f - .5f, 3, -3.6f), .03f);
+            g.Box(16, .2f, .2f, "#28324a", M.At(-.5f, 5.3f, -3.6f), .03f);
+            g.Box(16, .4f, 1.0f, "#33405c", M.At(-.5f, -.1f, -3.5f), .06f);
+            g.Box(16, 5, .2f, "#222c42", M.At(-.5f, -2.8f, -3.2f), .02f);
+            g.Box(13.5f, .22f, 4.6f, "#4a3a38", M.At(.8f, -.22f, .1f), .06f);
+            var r = new Rng(3);
+            string[] book = { "#7a4a4a", "#4a627a", "#7a6c4a", "#5b4a7a" };
+            for (int i = 0; i < 6; i++)
+            {
+                float w = 1.7f - r.R(0, .2f), x = -4.4f + r.R(-.05f, .05f), a = r.R(-.12f, .12f);
+                g.Box(w, .17f, 1.25f, book[i % 4], M.At(x, -.02f + i * .175f, -.5f, 0, a, 0), .03f);
+            }
+
+            Props.Mug(g, M.At(-4.35f, 1.03f, -.45f, 0, .7f, 0), "#e8e4da", "#5a78a0");
+            g.Lathe(new[] { .01f, 0, .34f, 0, .42f, .30f, .44f, .42f, .40f, .42f, .37f, .30f, .01f, .28f }, 26, "#d9593c", M.At(-2.7f, -.11f, 1.35f));
+            g.Box(.52f, .02f, .03f, "#cfa26a", M.At(-2.7f, .34f, 1.35f, 0, .5f, .12f), .005f);
+            g.Box(.52f, .02f, .03f, "#cfa26a", M.At(-2.68f, .36f, 1.42f, 0, .3f, .10f), .005f);
+            S.Mesh(R, g, S.Mat("#ffffff", .3f, 24), true, "desk and window");
+            CageAndBird(null, -.5f);
+            bird.fade = bird.fadeT = .62f;
+            ph = new Phone(S, R, 4.35f, -.08f, .55f);
+            ph.root.localRotation = M.XYZ(0, -.38f, 0);
+            mum = Add(ph.mum);
+            S.Cut(1.7f, 2.35f, 13.2f, 1.75f, 1.72f, 0, 31);
+            string[] col = { "#ffcf8a", "#ff9f6a", "#8ac6ff" };
+            for (int i = 0; i < 24; i++)
+            {
+                float x = r.R(-14, 14), y = r.R(-2, 7), z = -r.R(16, 30), s = r.R(.25f, .7f);
+                fx.AddHalo(x, y, z, s, col[i % 3], .22f, 1);
+            }
+        }
+
+        protected override void Each(float dt, float t)
+        {
+            lit = M.Lerp(lit, litT, Mathf.Min(1, dt * 4));
+            float l = lit;
+            ph.glass.gameObject.SetActive(l < .5f);
+            ph.room.gameObject.SetActive(l >= .5f);
+            dim = M.Lerp(dim, dimT, Mathf.Min(1, dt * 3));
+            float d = 1 - .72f * dim;
+            ph.walls.SetFloat("_Glow", l * 1.6f * d);
+            Vector3 w = Stage.W(ph.root, 0, 2.6f, .2f), i = Stage.W(ph.root, .1f, 3.0f, -.7f);
+            S.lamp[1].Set(w.x, w.y, w.z, 9, "#ffbf70", l * 1.7f * d);
+            S.lamp[2].Set(i.x, i.y, i.z, 3.4f, "#ffe2b0", l * 1.5f * (.45f + .55f * d));
+            S.lamp[3].Set(w.x, w.y - .4f, w.z + .2f, 9, Parrot.Mint, mint * 1.6f);
+            if (buzz > 0)
+            {
+                buzz -= dt;
+                ph.root.localRotation = M.XYZ(0, -.38f, M.Sin(t * 90) * .012f);
+                ph.root.localPosition = M.V(4.35f + M.Sin(t * 77) * .012f, -.08f, .55f);
+            }
+            else
+                ph.root.localRotation = M.XYZ(0, -.38f, 0);
+        }
+
+        Vector3 MumPos()
+        {
+            return Stage.W(mum.root, 0, .88f, 0);
+        }
+
+        Vector3 BirdPos()
+        {
+            return Stage.W(bird.root, .1f, 1.0f, 0);
+        }
+
+        IEnumerator Says(string key, float hold = -1, bool raw = false)
+        {
+            return ui.Talk(MumPos, key, "mum", () => mum.Sing(2, .12f), hold, raw);
+        }
+
+        IEnumerator Me(string key, float hold = .5f, bool raw = false)
+        {
+            return ui.Talk(BirdPos, key, "b", null, hold, raw);
+        }
+
+        IEnumerator Reply(string key, int note = 2)
+        {
+            yield return ui.Choose(new[] { ui.T(key) }, i => new Vector2(34, 68));
+            bird.Sing(note, .25f);
+            yield return Me(key);
+        }
+
+        /// <summary>
+        /// The letters let go one after the other; those in [ ] stay and move together. The sentence stands on a dark cloud, so that it can be read
+        /// in front of anything, and long enough to be read (read: seconds for a letter). head: whose thought it is; then the cloud hangs over that head.
+        /// </summary>
+        IEnumerator Crumble(string src, float x0, float y0, float W, Color color, float read, Vector2? head = null)
+        {
+            var o = ui.Loosen(src, x0, y0, W, color, head);
+            float u = ui.u, fs = o.fs, stay = ui.Stay(.9f + o.plain.Length * read, true), w0 = 0;
+            bool zh = G.content.lang == 0;
+            G.Heard('t', o.plain);
+            Ease(.5f, v =>
+            {
+                if (o.cloud)
+                    o.cloud.alpha = v;
+            });
+            while (w0 < stay)
+            {
+                w0 += G.dt;
+                if (w0 > .5f && ui.Skip())
+                    break;
+                yield return null;
+            }
+
+            List<Hud.Letter> go = o.all.FindAll(q => !q.keep), K = o.all.FindAll(q => q.keep);
+            var order = new List<int>();
+            for (int i = 0; i < go.Count; i++)
+                order.Add(i);
+            order.Sort((a, b) =>
+            {
+                int d = a * 37 % 101 - b * 37 % 101;
+                return d != 0 ? d : a - b;
+            });
+            falling = true;
+            Go(Fall(o, go));
+            int n = 0;
+            float t = 0;
+            while (n < order.Count || t < 2)
+            {
+                t += G.dt;
+                while (n < order.Count && t > n * (1.5f / order.Count))
+                {
+                    var q = go[order[n++]];
+                    q.on = true;
+                    q.vx = (M.Rnd() - .5f) * 60 * u;
+                    q.vy = -60 * u * M.Rnd();
+                    q.va = (M.Rnd() - .5f) * 7;
+                    if (n % 2 == 1)
+                        au.Play("tick", .5f, .7f + M.Rnd() * .5f);
+                }
+
+                yield return null;
+            }
+
+            // what is left moves together
+            float gap = zh ? 0 : .5f * u, w = zh ? 0 : fs * .22f, y = 0;
+            foreach (var q in K)
+            {
+                w += q.w + gap;
+                y += q.y / K.Count;
+            }
+
+            float x = x0 + W / 2 - w / 2;
+            for (int i = 0; i < K.Count; i++)
+            {
+                var q = K[i];
+                q.x1 = x;
+                x += q.w + gap;
+                if (!zh && i == 2)
+                    x += fs * .22f;
+                q.x0 = q.x;
+                q.y0 = q.y;
+                q.y1 = y;
+                if (q.c == 'N')
+                    q.t.text = "n";
+            }
+
+            float e = 0;
+            while (e < 1)
+            {
+                e = Mathf.Min(1, e + G.dt / .55f);
+                float f = e * e * (3 - 2 * e);
+                foreach (var q in K)
+                {
+                    q.x = M.Lerp(q.x0, q.x1, f);
+                    q.y = M.Lerp(q.y0, q.y1, f);
+                    o.Put(q);
+                }
+
+                yield return null;
+            }
+
+            yield return .25f;
+            Go(Fade(o));
+        }
+
+        IEnumerator Fall(Hud.Loose o, List<Hud.Letter> go)
+        {
+            float u = ui.u, fs = o.fs, H = S.h, dt;
+            while (falling)
+            {
+                dt = G.dt;
+                foreach (var q in go)
+                    if (q.on)
+                    {
+                        q.vy += 1500 * u * dt;
+                        q.x += q.vx * dt;
+                        q.y += q.vy * dt;
+                        q.a += q.va * dt;
+                        if (q.y > H - fs * 1.35f && q.vy > 0)
+                        {
+                            q.y = H - fs * 1.35f;
+                            q.vy *= -.28f;
+                            q.vx *= .5f;
+                            q.va *= .3f;
+                        }
+
+                        o.Put(q);
+                    }
+
+                yield return null;
+            }
+        }
+
+        IEnumerator Fade(Hud.Loose o)
+        {
+            float a = 1;
+            while (a > 0 && o.box)
+            {
+                a -= G.dt / 1.4f;
+                if (o.cloud)
+                    o.cloud.alpha = M.Clamp(1 - (1 - a) * 3);
+                foreach (var q in o.all)
+                    o.See(q, q.keep ? 1 - (1 - a) * 4 : a);
+                yield return null;
+            }
+
+            falling = false;
+            if (o.box)
+                UnityEngine.Object.Destroy(o.box.gameObject);
+        }
+
+        /// <summary>Two honest sentences to choose from. Neither arrives.</summary>
+        IEnumerator Tell(int i)
+        {
+            string a = G.content.Truth(i, 0), b = G.content.Truth(i, 1);
+            Func<string, string> clean = q => q.Replace("[", "").Replace("]", "");
+            ui.Hint("m17");   // 选一句，说出来
+            yield return ui.Choose(new[] { clean(a), clean(b) }, k => new Vector2(34, 64 + k * 12.5f));
+            string src = ui.chosen == 0 ? a : b;
+            ui.Hint(null);
+            Rect z = ui.last;
+            bird.shy = .5f;
+            bird.Sing(1, .25f);
+            float w = Mathf.Min(S.w - 20, z.width + 120 * ui.u);
+            yield return Crumble(src, Mathf.Clamp(z.x + z.width / 2 - w / 2, 10, S.w - w - 10), z.y + 4 * ui.u, w, Hud.Paper, G.content.lang == 0 ? .055f : .024f);
+            bird.Sing(2, .3f);
+            bird.shy = 0;
+            yield return Me(G.content.Fine, .7f, true);
+        }
+
+        public override IEnumerator Run()
+        {
+            yield return .9f;
+            var tag = ui.AddTag(ui.T("m_ring"), () => Stage.W(ph.root, 0, 2.4f, .1f), "sign");   // 妈妈 · 视频通话
+            tag.text.color = M.Ui("#ffe0b0");
+            ui.Hint("m_ans", true);   // 空格：接
+            waiting = true;
+            float t = 9;
+            while (true)
+            {
+                t += G.dt;
+                if (t > 1.7f)
+                {
+                    t = 0;
+                    buzz = .55f;
+                    au.Play("buzz", 1, 1, .4f);
+                    lit = .40f;
+                    bird.yawT = -.15f;
+                    bird.LookAt(-.3f, .1f);
+                }
+
+                if (inp.Took("act") || inp.Took("click") || inp.Took("enter"))
+                    break;
+                yield return null;
+            }
+
+            waiting = false;
+            ui.Hint(null);
+            tag.Off();
+            litT = 1;
+            au.Play("ding", .5f);
+            au.Music(G.content.Music("call"));
+            yield return .8f;
+            yield return ui.Say("m1");   // 妈妈从明天打来电话。
+            yield return Says("m2");   // 吃了吗？
+            yield return Reply("m2a");   // 吃了。
+            yield return Says("m3");   // 课上得怎么样？
+            yield return Tell(0);
+            yield return Says("m6");   // 那就好。
+            yield return Says("m4");   // 工作找得怎么样？
+            yield return Tell(1);
+            yield return Says("m6");   // 那就好。
+            yield return Says("m5");   // 一个人在那边，怕不怕？
+            yield return Tell(2);
+            mum.LookAt(0, -.4f);
+            yield return .7f;
+            yield return Says("m7");   // ……那就好。
+            mum.LookAt(0, 0);
+            // now she does it
+            yield return Reply("m8", 3);   // 你们呢？
+            mum.shy = .6f;
+            dimT = 1;
+            Vector3 z = S.Project(MumPos());
+            float w = Mathf.Min(560 * ui.u * (1 + (ui.cap - 1) * .6f), S.w * .86f), x = M.Clamp(z.x - w / 2, 34 * ui.u, S.w - w - 34 * ui.u);
+            yield return .45f;
+            yield return Crumble(G.content.MomTruth, x, 0, w, M.Ui("#ffe6bd"), G.content.lang == 0 ? .115f : .046f, new Vector2(z.x, z.y));
+            mum.shy = 0;
+            dimT = 0;
+            mum.Sing(2, .3f);
+            yield return Says(G.content.Fine, 1.0f, true);
+            yield return .3f;
+            yield return ui.Say("m9");   // 我们家的人，说话都这样。
+            // your own song
+            yield return Says("m10");   // 唱一句给妈听听。
+            au.All(.2f);
+            Numbers(true);
+            ui.Hint("m11");   // 随便唱几个音（1–5），唱完停一下
+            canSing = true;
+            notes.Clear();
+            var song = new List<int>();
+            float q = 0;
+            recording = true;
+            while (song.Count < 8)
+            {
+                q += G.dt;
+                if (notes.Count > 0)
+                {
+                    song.Add(notes[0] + 1);
+                    notes.RemoveAt(0);
+                    q = 0;
+                    ui.Hint(null);
+                    mum.nod = .6f;
+                }
+
+                waited = song.Count >= 3 ? M.Clamp(q / 2.1f) : 0;
+                if (song.Count >= 3 && q > 2.1f)
+                    break;
+                if (q > 16)
+                    break;
+                yield return null;
+            }
+
+            recording = false;
+            waited = 0;
+            yield return .5f;
+            canSing = false;
+            ui.Hint(null);
+            Numbers(false);
+            G.save.song = song.Count >= 3 ? song.ToArray() : G.content.Song("default");
+            G.Store();
+            yield return .5f;
+            int[] own = G.save.song;
+            for (int i = Mathf.Max(0, own.Length - 3); i < own.Length; i++)
+            {
+                mum.Sing(own[i] - 1);
+                au.Note("mum", own[i] - 1, .8f, .4f);
+                fx.Pulse(mum.Mouth(), "#ffb27a", .8f, 7, 6, .35f);
+                yield return .5f;
+            }
+
+            yield return .6f;
+            yield return Says("m12");   // 声音怎么瘦了。
+            yield return Reply("m13");   // 明天怎么样？
+            yield return Says("m14");   // 明天啊，出太阳了。
+            yield return .3f;
+            yield return Says("m15");   // 早点睡。
+            yield return .3f;
+            litT = 0;
+            au.Play("tick", .8f);
+            au.Music(null);
+            bird.LookAt(0, -.4f);
+            yield return 2.4f;
+            // and then
+            Ease(.3f, k => mint = k);
+            au.Play("ding", .8f, 1.2f);
+            bird.LookAt(-.3f, .2f);
+            bird.Hop(.05f);
+            Func<Vector3> top = () => Stage.W(ph.root, 0, 3.3f, .1f);
+            yield return ui.Talk(top, "m16", "m");   // 检测到一段旋律。已学会。
+            foreach (int n in own)
+            {
+                au.Note("perfect", n - 1, .8f, .4f);
+                au.Note("perfect", (n + 1) % 5, .35f, .4f, n > 3 ? 1 : 0);
+                fx.Pulse(top(), Parrot.Mint, .9f, 9, 10, .3f);
+                mint = 1.6f;
+                yield return .15f;
+            }
+
+            Ease(1.2f, k => mint = 1 - k);
+            bird.shy = 1;
+            bird.fadeT = .85f;
+            yield return 1.8f;
+        }
+    }
+}

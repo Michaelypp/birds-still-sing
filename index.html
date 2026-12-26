@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <title>鸟儿还在唱 The Birds Still Sing</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="description" content="A canary goes abroad to study, in the best cage the family could afford. A fifteen minute story game in Chinese and English, played with five notes." />
+    <meta name="theme-color" content="#120b07" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://michaelypp.github.io/birds-still-sing/" />
+    <meta property="og:title" content="The Birds Still Sing 鸟儿还在唱" />
+    <meta property="og:description" content="A canary goes abroad to study. Sing first. Then you see." />
+    <meta property="og:image" content="https://michaelypp.github.io/birds-still-sing/docs/media/cover.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas id="gl"></canvas>
+    <div id="ui">
+      <div id="tags"></div>
+      <div id="extra"></div>
+      <div id="marks"></div>
+      <div id="staff"></div>
+      <div id="sub" aria-live="polite"></div>
+      <div id="hint"></div>
+      <div id="lyre"></div>
+      <div id="state"></div>
+      <div id="menu"></div>
+      <div id="top"></div>
+      <div id="wipe"></div>
+      <div id="card"></div>
+      <div id="load"><span>…</span><div><i></i></div></div>
+    </div>
+    <script type="module">
+      import { Game } from './js/game.js';
+      const G = (window.G = new Game());
+      G.boot().catch(e => {
+        console.error(e);
+        document.querySelector('#load span').textContent = String(e);
+      });
+    </script>
+  </body>
+</html>
