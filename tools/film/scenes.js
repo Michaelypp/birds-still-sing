@@ -54,7 +54,7 @@ export class Director {
 #film .end h1{font:900 calc(var(--u)*118)/1.12 Big,serif}
 #film .end p{font:400 calc(var(--u)*34)/1.5 Hand,serif;margin-top:calc(var(--u)*16)}
 #film .end b{font-size:calc(var(--u)*25)}
-#film .ask{left:0;right:0;top:69%;text-align:center;font:400 calc(var(--u)*41)/1.5 Hand,serif;color:#ffe3ad;text-shadow:0 0 calc(var(--u)*18) #000}`;
+#film .ask{left:0;right:0;top:71%;text-align:center;font:400 calc(var(--u)*41)/1.5 Hand,serif;color:#ffe3ad;text-shadow:0 0 calc(var(--u)*18) #000}`;
       const ui = G.ui,
         scale = ui.scale.bind(ui);
       ui.scale = (w, h) => {
@@ -853,7 +853,7 @@ Object.assign(SCENES, {
       c.dy.style.display = c.st.style.display = 'none';
       G.free = true;
       S.cut(0.3, 2.6, 9.8, 0.3, 1.9, 0, 32);
-      ui.tagsE.style.cssText = 'position:absolute;inset:0;clip-path:inset(29% 0 0 0)'; // nothing falls through the words
+      ui.tagsE.style.cssText = 'position:absolute;inset:0;mask-image:linear-gradient(transparent 29.5%,#000 34%)'; // nothing falls through the words
       top(d, '投了<em>三百份</em>简历，', 0, 4.4);
       top(d, '投了三百份简历，<br><em>炸鸡店</em>说：<small>“您可能误会了这个岗位。”</small>', 4.4, 8.9, 'transition:none');
       plan.forEach((k, n) =>
@@ -945,7 +945,7 @@ Object.assign(SCENES, {
       S.cut(1.9, 2.9, 12.2, 1.9, 2.4, 0, 30);
       S.to(1.9, 2.9, 11.4, 1.9, 2.4, 0, 30, 0.2);
       d.cap(
-        '<h1>鸟儿<br>还在唱</h1><p>电脑浏览器打开就能玩 · 15 分钟</p><p><b>michaelypp.github.io/birds-still-sing</b></p>',
+        '<h1>鸟儿<br>还在唱</h1><p>电脑浏览器打开就能玩<br>免费 · 15 分钟</p>', // no address: the app this is for doesn't like them
         0,
         null,
         '',
