@@ -2,35 +2,39 @@
 import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng, noise2, TAU, rockMat } from './engine.js';
 import { Chapter } from './chapter.js';
 import { NOTE, CTOP, PERCH } from './actors.js';
-export function rockWall(parent, seed, h, m, w = 16) {
+// A wall that goes round: after ROUND it begins again, and nobody sees where. This is the piece of it from y0 up
+const ROUND = 60,
+  LINES = 1.6;
+export function rockWall(parent, y0, h, m, w = 16) {
   const g = new Geo(),
     nx = 26,
-    ny = Math.round(h * 1.6),
-    c0 = [0.06, 0.05, 0.046],
-    c1 = [0.115, 0.095, 0.08];
-  const st = g.p.length;
-  const f = (x, y) =>
-    noise2(x * 0.55 + seed, y * 0.55 + seed) * 1.6 + noise2(x * 1.7 + seed, y * 1.7) * 0.5 + noise2(x * 4, y * 4 + seed) * 0.16;
+    ny = Math.round(h * 1.65),
+    c0 = 0.06,
+    c1 = 0.115;
+  const loop = f => (x, y) => lerp(f(x, y), f(x, y - ROUND), ss(ROUND - 8, ROUND, y)),
+    f = loop((x, y) => noise2(x * 0.55, y * 0.55) * 1.6 + noise2(x * 1.7, y * 1.7) * 0.5 + noise2(x * 4, y * 4) * 0.16),
+    bend = loop((x, y) => noise2(x * 0.35, y * 0.3) * 1.5),
+    stripe = loop((x, y) => 0.75 + 0.5 * noise2(3, y * 2.3));
   for (let j = 0; j <= ny; j++)
     for (let i = 0; i <= nx; i++) {
       const x = (i / nx - 0.5) * w,
-        y = (j / ny) * h,
+        y = y0 + (j / ny) * h,
         e = 0.08,
         z = f(x, y),
         nX = -(f(x + e, y) - z) / e,
         nY = -(f(x, y + e) - z) / e,
         l = Math.hypot(nX, nY, 1),
-        k = clamp(z * 0.5),
-        band = 0.75 + 0.5 * noise2(3, y * 2.3 + seed);
+        k = clamp(z * 0.5);
+      // 55 lines to a round, every fifth one strong
       g.v(
         x,
-        y,
+        y - y0,
         z,
         nX / l,
         nY / l,
         1 / l,
-        [lerp(c0[0], c1[0], k) * band, 1, 0],
-        y * 0.55 + noise2(x * 0.35 + seed, y * 0.3) * 1.5 + z * 0.35,
+        [lerp(c0, c1, k) * stripe(x, y), 1, 0],
+        (y * 55) / ROUND / LINES + bend(x, y) + z * 0.35,
       );
     }
   for (let j = 0; j < ny; j++)
@@ -215,11 +219,11 @@ export class Shaft extends Chapter {
       n.w = r.r(-3, 3);
       this.caps.push(n);
     }
-    this.rm = rockMat({ freq: 1.6, line: 1.0 });
+    this.rm = rockMat({ freq: LINES, line: 1.0 });
     this.walls = [];
     for (let k = 0; k < 5; k++) {
       const w = node(R, 0, -100, -3.4);
-      rockWall(w, k * 13.7, 13.6, this.rm, 22);
+      rockWall(w, (ROUND - 12 * k) % ROUND, 12, this.rm, 22);
       w.k = k;
       this.walls.push(w);
     }
@@ -273,11 +277,8 @@ export class Shaft extends Chapter {
     this.world.position.y = this.deep;
     if (this.vy > 0.1 && Math.random() < dt * 6) this.cage.kick((Math.random() - 0.5) * 0.02);
     for (const w of this.walls) {
-      let y = -20 - w.k * 12 + this.deep;
-      const span = 60;
-      if (this.deep > 8) {
-        while (y > 14) y -= span;
-      }
+      let y = -18.4 - w.k * 12 + this.deep;
+      while (this.deep > 8 && y > 14) y -= ROUND;
       w.position.y = y;
     }
     for (const l of this.lay) {

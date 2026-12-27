@@ -28,17 +28,29 @@ namespace BirdsStillSing
         readonly List<Layer> lay = new List<Layer>();
         float deep, vy;
 
-        /// <summary>A flat piece of rock with bumps.</summary>
-        static void Wall(Stage S, Transform parent, float seed, float h, Material m, float w)
+        const float ROUND = 60, LINES = 1.6f;
+
+        // the end of a round runs over into its beginning
+        static float Loop(Func<float, float, float> f, float x, float y)
+        {
+            return M.Lerp(f(x, y), f(x, y - ROUND), M.SS(ROUND - 8, ROUND, y));
+        }
+
+        /// <summary>A wall that goes round: after ROUND it begins again, and nobody sees where. This is the piece of it from y0 up.</summary>
+        static void Wall(Stage S, Transform parent, float y0, float h, Material m, float w)
         {
             var g = new Geo();
-            int nx = 26, ny = Mathf.RoundToInt(h * 1.6f);
-            Func<float, float, float> f = (x, y) => M.Noise2(x * .55f + seed, y * .55f + seed) * 1.6f + M.Noise2(x * 1.7f + seed, y * 1.7f) * .5f + M.Noise2(x * 4, y * 4 + seed) * .16f;
+            int nx = 26, ny = Mathf.RoundToInt(h * 1.65f);
+            Func<float, float, float>
+                bumps = (x, y) => M.Noise2(x * .55f, y * .55f) * 1.6f + M.Noise2(x * 1.7f, y * 1.7f) * .5f + M.Noise2(x * 4, y * 4) * .16f,
+                bends = (x, y) => M.Noise2(x * .35f, y * .3f) * 1.5f,
+                stripes = (x, y) => .75f + .5f * M.Noise2(3, y * 2.3f);
             for (int j = 0; j <= ny; j++)
                 for (int i = 0; i <= nx; i++)
                 {
-                    float x = (i / (float)nx - .5f) * w, y = j / (float)ny * h, e = .08f, z = f(x, y), a = -(f(x + e, y) - z) / e, b = -(f(x, y + e) - z) / e, l = M.Hypot(a, b, 1), k = M.Clamp(z * .5f), band = .75f + .5f * M.Noise2(3, y * 2.3f + seed);
-                    g.Vert(x, y, z, a / l, b / l, 1 / l, M.V(M.Lerp(.060f, .115f, k) * band, 1, 0), y * .55f + M.Noise2(x * .35f + seed, y * .3f) * 1.5f + z * .35f, Matrix4x4.identity);
+                    float x = (i / (float)nx - .5f) * w, y = y0 + j / (float)ny * h, e = .08f, z = Loop(bumps, x, y), a = -(Loop(bumps, x + e, y) - z) / e, b = -(Loop(bumps, x, y + e) - z) / e, l = M.Hypot(a, b, 1), k = M.Clamp(z * .5f);
+                    // 55 lines to a round, every fifth one strong
+                    g.Vert(x, y - y0, z, a / l, b / l, 1 / l, M.V(M.Lerp(.060f, .115f, k) * Loop(stripes, x, y), 1, 0), y * 55 / ROUND / LINES + Loop(bends, x, y) + z * .35f, Matrix4x4.identity);
                 }
 
             for (int j = 0; j < ny; j++)
@@ -121,11 +133,11 @@ namespace BirdsStillSing
                 caps.Add(new Cap { n = n, w = rr.R(-3, 3) });
             }
 
-            rock = S.Rock(1.6f, 1.0f);
+            rock = S.Rock(LINES, 1.0f);
             for (int k = 0; k < 5; k++)
             {
                 walls[k] = S.Node(R, 0, -100, -3.4f, "wall " + k);
-                Wall(S, walls[k], k * 13.7f, 13.6f, rock, 22);
+                Wall(S, walls[k], (ROUND - 12 * k) % ROUND, 12, rock, 22);
             }
 
             S.Cut(.9f, 2.2f, 13.5f, .5f, 1.9f, 0, 33);
@@ -181,10 +193,9 @@ namespace BirdsStillSing
                 cage.Kick((M.Rnd() - .5f) * .02f);
             for (int k = 0; k < 5; k++)
             {
-                float y = -20 - k * 12 + deep;
-                if (deep > 8)
-                    while (y > 14)
-                        y -= 60;
+                float y = -18.4f - k * 12 + deep;
+                while (deep > 8 && y > 14)
+                    y -= ROUND;
                 walls[k].localPosition = M.V(0, y, -3.4f);
             }
 

@@ -4,7 +4,7 @@
 
 **一只金丝雀出国留学，坐的是家里买得起的、最好的笼子。**
 
-[**点这里在浏览器里玩**](https://michaelypp.github.io/birds-still-sing/)，大约十五分钟，中文 / 英文，不用安装，建议戴耳机。[English](README.md)
+[**点这里在浏览器里玩**](https://michaelypp.github.io/birds-still-sing/)，大约十五分钟，中文 / 英文，不用安装，建议戴耳机。[预告片](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4)（93 秒，英文）。[English](README.md)
 
 [![黑暗里一只金色的笼子，里头一只金丝雀，旁边是标题：鸟儿还在唱](docs/media/title-zh.jpg)](https://michaelypp.github.io/birds-still-sing/)
 
@@ -53,6 +53,16 @@
 
 两种语言的每一句话、每一段旋律、每一个管难度的数字，都在同一个文件里：[`content.json`](unity/Assets/BirdsStillSing/Data/content.json)。两个版本读的是同一份。
 
+```sh
+python3 -m http.server             # 在 localhost:8000 玩
+python3 tools/web.py               # 在 Unity 里改了字以后，把它们搬到浏览器版
+node tools/play.mjs                # 自动玩家把十章从头玩到尾，中英文各一遍
+node tools/play.mjs --random 10    # 十个乱按的玩家
+node tools/film/film.mjs           # 游戏自己拍自己的预告片
+```
+
+后三个要有 Chrome 和 `npm i puppeteer-core`，拍预告片还要有 ffmpeg。
+
 ## 怎么做的
 
 | 部分 | 做法 |
@@ -63,9 +73,10 @@
 | 模型 | 鸟是用 Python 拿距离场捏出来的（[`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)）。笼子、房间和城市都是每一章开始时由代码搭起来的。 |
 | 你的歌 | 电话里你给妈妈随便唱一句，游戏会记住。黑暗里靠它把别的鸟叫醒，回家以后，她哼的就是它。 |
 | 浏览器 | three.js 打底，上面是自己写的着色器。画得慢的时候会少画一些点，不会变卡。 |
+| 预告片 | 游戏自己一帧一帧演，把每个声音出现的时间记下来；音乐也是用游戏里的乐器、同样的记谱法弹的（[`tools/film`](tools/film)） |
 
-## Credits
+## 作者和许可
 
-Michaelyp
+作者：Michaelyp。
 
 代码、模型、声音和音乐用 [MIT 许可](LICENSE)。字体（霞鹜文楷、思源宋体、思源黑体）是 [SIL Open Font License](assets/licenses)，three.js 是 MIT。

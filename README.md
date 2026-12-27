@@ -2,7 +2,7 @@
 
 **A canary goes abroad to study, in the best cage the family could afford.**
 
-[**Play it in your browser**](https://michaelypp.github.io/birds-still-sing/). About fifteen minutes, in English or Chinese, nothing to install. Best with headphones. [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/birds-still-sing/). About fifteen minutes, in English or Chinese, nothing to install. Best with headphones. [Trailer](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4) (93 s). [中文说明](README.zh.md)
 
 [![A golden cage in the dark with a canary in it, and the title: The Birds Still Sing](docs/media/cover.jpg)](https://michaelypp.github.io/birds-still-sing/)
 
@@ -14,9 +14,9 @@ Only got two minutes? Go straight to [the phone call home](https://michaelypp.gi
 
 | | |
 | --- | --- |
-| ![The class after fourteen weeks: a canary, a turquoise machine in the next cage, and eggs with screens in every other seat. A+ everywhere](docs/media/class-zh.jpg) | ![A party in purple light. Everybody hangs in a cage of their own, and one of them holds out a red cup](docs/media/party-zh.jpg) |
-| ![A video call at night. The letters of what you said are falling off, and what is left says: I'm fine](docs/media/call-zh.jpg) | ![A sea of paper up to the middle of the cage, and polite answers floating on it](docs/media/sea-zh.jpg) |
-| ![The lift goes down past the names of jobs nobody has any more](docs/media/shaft-zh.jpg) | ![The mine in the dark. A ring of light runs out from the bird and draws the rock](docs/media/mine-zh.jpg) |
+| ![The class in week twelve: a canary, a machine glowing turquoise in the next cage, and eggs with screens in every other seat. A+ everywhere](docs/media/class-en.jpg) | ![A party in purple light. Everybody hangs in a cage of their own, and one of them holds out a red cup](docs/media/party-en.jpg) |
+| ![A video call at night. The letters of what you said are falling off, and what is left says: I'm fine](docs/media/call-en.jpg) | ![Paper planes going off in every direction, each with a job on it, over a sea of polite refusals](docs/media/sea-en.jpg) |
+| ![The lift goes down past the names of jobs nobody has any more](docs/media/shaft-en.jpg) | ![The mine in the dark. A ring of light runs out from the bird and draws the rock](docs/media/mine-en.jpg) |
 
 ## Ten chapters
 
@@ -51,6 +51,16 @@ Text size, how long lines stay, hints, sounds shown as numbers, and every key ca
 
 Every sentence in both languages, every melody and every number that sets the difficulty is in one file, [`content.json`](unity/Assets/BirdsStillSing/Data/content.json). Both versions read the same one.
 
+```sh
+python3 -m http.server             # play it at localhost:8000
+python3 tools/web.py               # words changed in the Unity project? This brings them into the browser version
+node tools/play.mjs                # a test player goes through all ten chapters, in both languages
+node tools/play.mjs --random 10    # ten players who press anything
+node tools/film/film.mjs           # the game films its own trailer
+```
+
+The last three need Chrome and `npm i puppeteer-core`, and the trailer also needs ffmpeg.
+
 ## How it is made
 
 | Part | How |
@@ -61,6 +71,7 @@ Every sentence in both languages, every melody and every number that sets the di
 | Models | The birds are sculpted in Python as signed distance fields ([`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)). Cages, rooms and cities are put together by code when a chapter starts. |
 | Your song | On the phone you sing something for your mom, anything you like. The game keeps it. In the dark it's what wakes the others, and when you come home it's what she hums. |
 | Browser | three.js for the plumbing, shaders of its own on top. When frames get slow, it draws fewer points instead of getting slower. |
+| Trailer | The game plays its own scenes one picture at a time and writes down every sound. The music is played by the same instruments, from the same kind of notes ([`tools/film`](tools/film)) |
 
 ## Credits and licence
 
