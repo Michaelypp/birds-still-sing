@@ -212,7 +212,7 @@ export class Sea extends Chapter {
       this.held = 0.001;
       again = true;
     }
-    if (this.inp.took('act') || this.inp.took('click') || again) {
+    if (this.inp.acted() || again) {
       this.flaps = (this.flaps || 0) + 1;
       this.bv = Math.min(3.4, Math.max(this.bv, 0) + this.G.num.floodPush * 3.6 * (1 - 0.3 * k));
       b.flap(1.2);
@@ -412,7 +412,7 @@ export class Sea extends Chapter {
       this.busy = null;
       ui.hint(n < 3 ? 'a2' : 'a2b', { beat: 1 });
       let click = false;
-      while (!(this.inp.took('act') || (click = this.inp.took('click')) || this.inp.took('enter'))) yield null;
+      while (!(this.inp.used('act') || (click = this.inp.used('click')) || this.inp.took('enter'))) yield null;
       ui.hint(null);
       this.busy = 's_send';
       const k = plan[n],
@@ -541,7 +541,7 @@ export class Sea extends Chapter {
     e.el.textContent = ui.L(G.content.slips[0]) + ' ' + ui.T('a_fast');
     this.S.shake = 0.3;
     this.bird.shy = 0.8;
-    yield 2.0;
+    yield 2.5;
     e.off();
     this.bird.shy = 0;
     this.back++;

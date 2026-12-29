@@ -52,10 +52,35 @@ namespace BirdsStillSing
             return hits.Contains(what);
         }
 
+        // presses that follow one another quickly belong together: when the last ones came, and which of them are meant for the bird
+        readonly Dictionary<string, float> last = new Dictionary<string, float>();
+        readonly HashSet<string> playing = new HashSet<string>();
+
+        /// <summary>The same, for something that the bird does. As long as the presses go on they don't hurry the words (Hud.Skip).</summary>
+        public bool Used(string what)
+        {
+            if (!Took(what))
+                return false;
+            playing.Add(what);
+            return true;
+        }
+
+        public bool Playing(string what)
+        {
+            return playing.Contains(what);
+        }
+
         /// <summary>The space bar, or a click on the picture.</summary>
         public bool Acted()
         {
-            return Took("act") || Took("click");
+            return Used("act") || Used("click");
+        }
+
+        /// <summary>A click that plucked a bar of the cage.</summary>
+        public void Plucked(float time)
+        {
+            last["click"] = time;
+            playing.Add("click");
         }
 
         public void Forget(string what)
@@ -204,12 +229,18 @@ namespace BirdsStillSing
             return down;
         }
 
-        public void Begin()
+        public void Begin(float time)
         {
             notes = nextNotes;
             nextNotes = new List<int>();
             hits = nextHits;
             nextHits = new HashSet<string>();
+            foreach (string k in hits)
+            {
+                if (!last.TryGetValue(k, out float t) || time - t >= 1)
+                    playing.Remove(k);
+                last[k] = time;
+            }
         }
     }
 }

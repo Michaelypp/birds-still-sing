@@ -510,6 +510,7 @@ namespace BirdsStillSing
             float sp = zh ? 13 : 32, t = 0;
             if (hold < 0)
                 hold = zh ? .95f + s.Length * .105f : 1.05f + s.Length * .042f;
+            float full = hold;
             hold = Stay(hold, G.free);
             G.Heard('n', s);
             s = Even(s, kai, 30 * cap, G.stage.w * .84f);
@@ -528,7 +529,7 @@ namespace BirdsStillSing
             while (w < hold)
             {
                 w += G.dt;
-                if (Skip())
+                if (Skip(w > full))
                     break;
                 yield return null;
             }
@@ -541,11 +542,22 @@ namespace BirdsStillSing
         /// <summary>Somebody is being narrated right now; the next line waits.</summary>
         public bool saying;
 
-        public bool Skip()
+        /// <summary>
+        /// A key or a click hurries the words. Somebody who is still flapping or singing with it doesn't mean them, only a press after a short rest does.
+        /// late: the words have stood there long enough.
+        /// </summary>
+        public bool Skip(bool late = false)
         {
             if (G.free)
                 return false;
-            return G.input.Took("act") || G.input.Took("enter") || G.input.Took("click");
+            if (G.chapter != null && G.chapter.Waiting)
+                return G.input.Acted() || G.input.Took("enter");
+            return Asked("act", late) || Asked("click", late) || G.input.Took("enter");
+        }
+
+        bool Asked(string key, bool late)
+        {
+            return (late || !G.input.Playing(key)) && G.input.Took(key);
         }
 
         // ------------------------------------------------------------ hints with keycaps
@@ -826,6 +838,7 @@ namespace BirdsStillSing
             b.below = below;
             if (hold < 0)
                 hold = zh ? .9f + s.Length * .10f : 1f + s.Length * .040f;
+            float full = hold;
             if (!keep)
                 hold = Stay(hold, noskip || G.free);
             float size = b.text.fontSize / u;
@@ -866,7 +879,7 @@ namespace BirdsStillSing
             while (w < hold)
             {
                 w += G.dt;
-                if (!noskip && Skip())
+                if (!noskip && Skip(w > full))
                     break;
                 yield return null;
             }
@@ -1013,14 +1026,15 @@ namespace BirdsStillSing
             }
 
             pa.say = false;
-            hold = Stay(hold < 0 ? .9f + en.Length * .021f : hold, G.free);
+            float full = hold < 0 ? .9f + en.Length * .021f : hold;
+            hold = Stay(full, G.free);
             if (hold > 1e5f)
                 pa.zh.text = zh + More;
             float w = 0;
             while (w < hold)
             {
                 w += G.dt;
-                if (Skip())
+                if (Skip(w > full))
                     break;
                 yield return null;
             }
@@ -1695,7 +1709,7 @@ namespace BirdsStillSing
                 foreach (int n in G.input.notes)
                     if (n < list.Count)
                         chosen = n;
-                if (list.Count == 1 && (G.input.Took("act") || G.input.Took("enter")))
+                if (list.Count == 1 && (G.input.Used("act") || G.input.Took("enter")))
                     chosen = 0;
                 yield return null;
             }

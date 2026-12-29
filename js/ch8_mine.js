@@ -682,7 +682,7 @@ export class Mine extends Chapter {
         ay /= l;
       }
       this.cool -= dt;
-      if (I.took('act') && this.cool <= 0) {
+      if (I.used('act') && this.cool <= 0) {
         this.cool = 0.13;
         this.onNote(this.own());
       }

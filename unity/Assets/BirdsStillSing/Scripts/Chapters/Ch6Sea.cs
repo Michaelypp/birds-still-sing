@@ -280,7 +280,7 @@ namespace BirdsStillSing
                 again = true;
             }
 
-            if (inp.Took("act") || inp.Took("click") || again)
+            if (inp.Acted() || again)
             {
                 flaps++;
                 bv = Mathf.Min(3.4f, Mathf.Max(bv, 0) + G.content.Num("floodPush") * 3.6f * (1 - .30f * k));
@@ -472,7 +472,7 @@ namespace BirdsStillSing
                 busy = null;
                 ui.Hint(n < 3 ? "a2" : "a2b", true);   // 空格：投一份 / 空格：撒出去
                 bool click = false;
-                while (!(inp.Took("act") || (click = inp.Took("click")) || inp.Took("enter")))
+                while (!(inp.Used("act") || (click = inp.Used("click")) || inp.Took("enter")))
                     yield return null;
                 ui.Hint(null);
                 busy = "s_send";
@@ -619,7 +619,7 @@ namespace BirdsStillSing
             write(G.content.Line("slips", 0) + " " + ui.T("a_fast"));   // 用时 0.4 秒
             S.shake = .3f;
             bird.shy = .8f;
-            yield return 2.0f;
+            yield return 2.5f;
             e.Off();
             bird.shy = 0;
             back++;

@@ -292,7 +292,7 @@ namespace BirdsStillSing
                     bird.LookAt(-.3f, .1f);
                 }
 
-                if (inp.Took("act") || inp.Took("click") || inp.Took("enter"))
+                if (inp.Acted() || inp.Took("enter"))
                     break;
                 yield return null;
             }

@@ -65,6 +65,8 @@ namespace BirdsStillSing
         /// <summary>busy says it outright; waited fills the sign (0 to 1); over hides it at the very end.</summary>
         protected string busy;
         protected bool recording, hearing, waiting;
+        /// <summary>The game asks for the key right now.</summary>
+        public bool Waiting => waiting;
         public float waited;
         public bool over;
 

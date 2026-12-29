@@ -500,7 +500,7 @@ namespace BirdsStillSing
                 if (a.magnitude > 1)
                     a.Normalize();
                 cool -= dt;
-                if (inp.Took("act") && cool <= 0)
+                if (inp.Used("act") && cool <= 0)
                 {
                     cool = .13f;
                     OnNote(NextOwn());

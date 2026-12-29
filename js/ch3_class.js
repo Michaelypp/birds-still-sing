@@ -326,7 +326,7 @@ export class Classroom extends Chapter {
       ui.hintE.classList.add('on', 'beat');
       this.inp.hits.delete('tab');
       let t = 0;
-      while (!this.inp.took('tab') && !this.inp.took('click')) {
+      while (!this.inp.took('tab') && !this.inp.used('click')) {
         t += G.dt;
         yield null;
       }
@@ -354,7 +354,7 @@ export class Classroom extends Chapter {
     this.prof2.root.visible = true;
     ui.staffOff();
     this.wantsTab = false;
-    yield* ps('c16', { hold: 0.7 });
+    yield* ps('c16', { hold: 1.3 });
     let gap = 0.42;
     for (let k = 0; k < 16; k++) {
       this.week(wk++);

@@ -292,7 +292,7 @@ export class Call extends Chapter {
         bird.yawT = -0.15;
         bird.lookAt(-0.3, 0.1);
       }
-      a = this.inp.took('act') || this.inp.took('click') || this.inp.took('enter');
+      a = this.inp.acted() || this.inp.took('enter');
       yield null;
     }
     this.waiting = false;

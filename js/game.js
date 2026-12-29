@@ -44,6 +44,8 @@ class Input {
     this.y = 360;
     this.hold = false;
     this.last = -1;
+    this.at = {};
+    this.play = {};
     const c = G.canvas;
     addEventListener('keydown', e => {
       const k = e.code;
@@ -79,7 +81,10 @@ class Input {
       if (/^Arrow/.test(k) && !typing) e.preventDefault();
     });
     addEventListener('keyup', e => this.down.delete(e.code));
+    // a phone lets the sound begin when the finger is lifted, not when it comes down
+    const wake = () => G.paused || G.audio.unlock();
     addEventListener('click', e => {
+      wake();
       if (e.detail > 0) document.activeElement?.blur?.();
     }); // a button that was clicked must not get the next Space
     addEventListener('blur', () => {
@@ -103,11 +108,15 @@ class Input {
       this.hold = true;
       this.finger = e.pointerId;
       this.last = -1;
-      if (!this.strum(false)) this.press('click');
+      if (this.strum(false)) {
+        this.at.click = G.time;
+        this.play.click = true;
+      } else this.press('click');
     });
     const up = e => {
       this.fastHeld = false;
       if (!other(e)) this.hold = false;
+      wake();
     };
     addEventListener('pointerup', up);
     addEventListener('pointercancel', up);
@@ -197,6 +206,11 @@ class Input {
     this.pn = [];
     this.hits = new Set(this.ph);
     this.ph = [];
+    // presses that follow one another quickly belong together. play: they are meant for the bird and not for the words (skip in ui.js)
+    for (const k of this.hits) {
+      if (!(this.G.time - this.at[k] < 1)) this.play[k] = false;
+      this.at[k] = this.G.time;
+    }
   }
   took(k) {
     return this.hits.delete(k);
@@ -204,9 +218,13 @@ class Input {
   has(k) {
     return this.hits.has(k);
   }
+  // the same, for something that the bird does
+  used(k) {
+    return this.took(k) && (this.play[k] = true);
+  }
   // the space bar, or a tap on the picture
   acted() {
-    return this.took('act') || this.took('click');
+    return this.used('act') || this.used('click');
   }
   axis() {
     return { x: this.isDown('right') - this.isDown('left'), y: this.isDown('up') - this.isDown('down') };

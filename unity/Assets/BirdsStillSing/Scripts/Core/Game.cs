@@ -387,8 +387,11 @@ namespace BirdsStillSing
             if (input.Read())
             {
                 lastString = -1;
-                if (!hud.Down(input.pointer) && !paused && hud.pageUp == null && !Strum(false))
-                    input.Press("click");
+                if (!hud.Down(input.pointer) && !paused && hud.pageUp == null)
+                    if (Strum(false))
+                        input.Plucked(time);
+                    else
+                        input.Press("click");
             }
             else if (input.hold && !paused && hud.pageUp == null)
                 Strum(true);
@@ -403,7 +406,7 @@ namespace BirdsStillSing
         /// <summary>One step of the game. Tests call this with their own clock.</summary>
         public void Frame(float d)
         {
-            input.Begin();
+            input.Begin(time);
             if (input.Took("esc"))
                 Back();
             if (paused)

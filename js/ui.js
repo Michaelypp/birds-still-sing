@@ -126,7 +126,8 @@ export class Hud {
     const s = o.raw ? k : this.T(k, o),
       zh = this.G.lang === 0,
       sp = zh ? 13 : 32,
-      hold = this.stay(o.hold ?? (zh ? 0.95 + s.length * 0.105 : 1.05 + s.length * 0.042), this.G.free);
+      full = o.hold ?? (zh ? 0.95 + s.length * 0.105 : 1.05 + s.length * 0.042),
+      hold = this.stay(full, this.G.free);
     let t = 0;
     this.G.heard('n', s);
     this.line(s, 0);
@@ -141,7 +142,7 @@ export class Hud {
     let w = 0;
     while (w < hold) {
       w += this.G.dt;
-      if (this.skip()) break;
+      if (this.skip(w > full)) break;
       yield null;
     }
     this.off();
@@ -165,10 +166,14 @@ export class Hud {
     this.subE.classList.remove('on', 'more');
     this.subR = null;
   }
-  skip() {
-    const g = this.G;
+  // a key or a click hurries the words. Somebody who is still flapping or singing with it doesn't mean them, only a press after a short rest does.
+  // late: the words have stood there long enough
+  skip(late) {
+    const g = this.G,
+      I = g.input;
     if (g.free) return false;
-    return g.input.took('act') || g.input.took('enter') || g.input.took('click');
+    if (g.chapter?.waiting) return I.acted() || I.took('enter');
+    return ['act', 'click', 'enter'].some(k => (late || !I.play[k]) && I.took(k));
   }
   // o.beat: the key moves. o.shut: the hint can be closed
   hint(k, o) {
@@ -272,13 +277,12 @@ export class Hud {
     }
     show(s.length);
     let w = 0;
-    const hold = o.keep
-      ? (o.hold ?? 0)
-      : this.stay(o.hold ?? (zh ? 0.9 + s.length * 0.1 : 1.0 + s.length * 0.04), o.noskip || this.G.free);
+    const full = o.hold ?? (o.keep ? 0 : zh ? 0.9 + s.length * 0.1 : 1.0 + s.length * 0.04),
+      hold = o.keep ? full : this.stay(full, o.noskip || this.G.free);
     e.el.classList.toggle('more', hold > 1e5);
     while (w < hold) {
       w += this.G.dt;
-      if (!o.noskip && this.skip()) break;
+      if (!o.noskip && this.skip(w > full)) break;
       yield null;
     }
     if (o.keep) return e;
@@ -335,12 +339,13 @@ export class Hud {
       yield null;
     }
     e.classList.remove('say');
-    const hold = this.stay(o.hold ?? 0.9 + en.length * 0.021, this.G.free);
+    const full = o.hold ?? 0.9 + en.length * 0.021,
+      hold = this.stay(full, this.G.free);
     e.classList.toggle('more', hold > 1e5);
     let w = 0;
     while (w < hold) {
       w += this.G.dt;
-      if (this.skip()) break;
+      if (this.skip(w > full)) break;
       yield null;
     }
   }
@@ -610,7 +615,7 @@ export class Hud {
     this.choosing = list.length;
     while (r < 0) {
       for (const n of this.G.input.notes) if (n < list.length) r = n;
-      if (list.length === 1 && (this.G.input.took('act') || this.G.input.took('enter'))) r = 0;
+      if (list.length === 1 && (this.G.input.used('act') || this.G.input.took('enter'))) r = 0;
       yield null;
     }
     this.choosing = 0;

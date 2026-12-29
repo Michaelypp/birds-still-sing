@@ -447,7 +447,7 @@ namespace BirdsStillSing
                 ui.Staff(a);
                 TabHint();
                 inp.Forget("tab");
-                while (!inp.Took("tab") && !inp.Took("click"))
+                while (!inp.Took("tab") && !inp.Used("click"))
                     yield return null;
                 au.Play("tab");
                 tabs++;
@@ -477,7 +477,7 @@ namespace BirdsStillSing
             prof2.root.gameObject.SetActive(true);
             ui.StaffOff();
             wantsTab = false;
-            yield return ui.Talk(px, "c16", "m", par.Talk, .7f);   // 不用按了，我来。
+            yield return ui.Talk(px, "c16", "m", par.Talk, 1.3f);   // 不用按了，我来。
             float gap = .42f;
             for (int k = 0; k < 16; k++)
             {
