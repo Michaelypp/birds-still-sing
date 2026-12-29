@@ -165,7 +165,7 @@ namespace BirdsStillSing
         public override IEnumerator Run()
         {
             yield return .7f;
-            if (G.save.tips)
+            if (G.save.tips && G.content.Num("hum") > 0)
                 ui.Hint("hum");   // 1–5：无聊就哼两声
             yield return ui.Pa("fa1");   // 女士们、先生们，欢迎乘坐候鸟航空 16 次航班，前往美国加利福尼亚。
             yield return ui.Pa("fa2");   // 请收起小桌板，系好安全带，并确认您的笼门已经锁好。

@@ -173,7 +173,7 @@ export class Flight extends Chapter {
   *run() {
     const { ui, G, bird } = this;
     yield 0.7;
-    if (G.save.tips) ui.hint('hum');
+    if (G.save.tips && G.num.hum > 0) ui.hint('hum');
     yield* ui.pa('fa1');
     yield* ui.pa('fa2');
     ui.paOff();
