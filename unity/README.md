@@ -34,6 +34,9 @@ Later there is no light, and only what you sing shows the way. **Sing first. The
 | X | 关掉那句提示 / close the hint |
 | Esc | 暂停、台词回看、设置 / pause, lines so far, settings |
 
+前五章里，剧情播放的时候也能按 1–5 小声哼，每一章听见的人不一样。
+In the first five chapters the bird can hum with 1–5 while the story is playing; in every chapter somebody else hears it.
+
 设置里可以改：音量、字幕大小、字幕停多久、要不要提示、用数字显示声音、每个按键。
 In the settings: volume, text size, how long the texts stay, hints, sounds shown as numbers, and every key.
 

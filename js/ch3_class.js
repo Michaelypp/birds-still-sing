@@ -66,6 +66,62 @@ export class Classroom extends Chapter {
     this.wk.style.cssText = 'left:4%;top:5%';
     this.week(1);
     this.pops = [];
+    this.soft = true;
+  }
+  // who hears you hum: nobody but the class (0) until the machine is there. 1.0 repeats it, 2.0 finishes it for you, 3 and 4 hand it in after your first note. 5.0 has no use for it
+  get pupil() {
+    return this.pn.position.x > 8 ? 0 : this.par.v;
+  }
+  get reply() {
+    return [0.45, 0.8, 0.22][this.pupil] ?? 0.6;
+  }
+  noticed(i) {
+    const v = this.pupil;
+    if (!v) this.heron.talk();
+    if ((v === 3 || v === 4) && !(this.t < this.done)) {
+      this.done = this.t + 2.2;
+      this.go(this.handIn(i));
+    }
+  }
+  *answer(a) {
+    const v = this.pupil,
+      x = a[a.length - 1];
+    if (!v)
+      for (const i of a) {
+        if (!this.murmurs) return;
+        this.au.note('flock', i, { v: 0.34, pan: i % 2 ? 0.35 : -0.3 });
+        this.hall.hopAll(0.3);
+        this.fx.pulse(V(-3 + i * 1.6, 1.2, -8), NOTE[i], 0.4, 9, 13, 0.5);
+        yield 0.3;
+      }
+    else if (v === 1) {
+      // it is still learning: the last note is a little off, until you have taught it
+      for (let k = 0; k < a.length; k++) {
+        if (!this.murmurs) return;
+        const off = k === a.length - 1 && !this.taught;
+        this.psing(off ? (a[k] + 1) % 5 : a[k], 'toy', { v: 0.5, k: 0.6 });
+        if (off) this.par.tiltT = 0.35;
+        yield 0.36;
+      }
+      yield 0.5;
+      if (!this.taught) this.par.tiltT = 0;
+    } else if (v === 2)
+      for (const i of [x + 1, x + 4, x > 2 ? 0 : 4]) {
+        if (!this.murmurs) return;
+        this.psing(i % 5, 'toy', { v: 0.5, k: 0.6, h: true });
+        yield 0.15;
+      }
+  }
+  *handIn(i) {
+    yield 0.06;
+    for (const d of [0, 2, 1, 3, 0]) {
+      if (!this.murmurs) return;
+      this.psing((i + d) % 5, 'perfect', { v: 0.45, k: 0.6 });
+      yield 0.07;
+    }
+    const e = this.aplus(false, 0.42 + Math.random() * 0.1, 0.3 + Math.random() * 0.08);
+    yield 1.3;
+    e.remove();
   }
   mood(k) {
     const { S } = this;
@@ -154,15 +210,14 @@ export class Classroom extends Chapter {
       yield g * (k === a.length - 1 ? 2 : 1);
     }
   }
-  aplus(big) {
+  aplus(big, x = big ? 0.5 : 0.08 + Math.random() * 0.84, y = big ? 0.3 : 0.1 + Math.random() * 0.62) {
     const u = this.ui,
-      e = u.add('pop', 'A+'),
-      x = big ? 0.5 : 0.08 + Math.random() * 0.84,
-      y = big ? 0.3 : 0.1 + Math.random() * 0.62;
+      e = u.add('pop', 'A+');
     e.style.cssText = `left:${x * 100}%;top:${y * 100}%;transform:translate(-50%,-50%) rotate(${(Math.random() - 0.5) * 34}deg) scale(${big ? 2.1 : 0.8 + Math.random() * 0.7});opacity:.92`;
     this.pops.push(e);
     if (this.pops.length > 60) this.pops.shift().remove();
     this.au.play('stamp', { v: 0.55, rate: 0.95 + Math.random() * 0.1 });
+    return e;
   }
   drop() {
     this.pops.forEach(p => p.remove());
@@ -259,6 +314,7 @@ export class Classroom extends Chapter {
     yield 0.15;
     ui.staffOff();
     yield* this.chorus(so.week1);
+    this.taught = true;
     yield* ps('c7');
     yield* ui.say('c8');
     // week two
@@ -389,16 +445,19 @@ export class Classroom extends Chapter {
     yield* ui.say('c17');
     yield* ui.say('c18');
     this.S.to(0.2, 2.0, 7.4, 0.1, 1.6, 0, 32, 0.9);
+    this.recent = [];
     yield* ui.say('c19');
-    // no dots, no keys to follow: do you remember?
-    let ok = false;
+    // no dots, no keys to follow: do you remember? Whoever hums it before being asked does
+    const had = this.begun(so.week1);
+    let ok = had === so.week1.length;
     for (let n = 0; n < 2 && !ok; n++) {
       ui.staff(so.week1, { blind: true });
       this.canSing = true;
       this.want = -1;
       this.recalling = so.week1;
       this.notes.length = 0;
-      const got = [];
+      const got = n ? [] : so.week1.slice(0, had);
+      got.forEach((_, i) => ui.lit(i, '#ffc65a', '#3a2008'));
       let t = 0;
       while (got.length < so.week1.length && t < 14) {
         t += G.dt;

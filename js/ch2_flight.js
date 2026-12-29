@@ -75,6 +75,16 @@ export class Flight extends Chapter {
     this.au.start(this.G.content.music.fly);
     this.tagE = null;
     this.flaps = 0;
+    this.soft = true;
+    this.told = this.lampT = 0;
+  }
+  // there are rules on board. Twice the sign lights up, then they give up
+  noticed() {
+    if (this.lampT > 0 || this.told > 1) return;
+    this.lampT = 5;
+    this.au.play('ding', { v: 0.5 });
+    this.go(this.ui.notice(this.told++ ? 'f_no2' : 'f_no'));
+    this.ease(1.4, k => (this.bird.shy = 0.7 * (1 - k)));
   }
   // 0 noon, .5 night over the ocean, 1 morning
   day(h) {
@@ -120,6 +130,7 @@ export class Flight extends Chapter {
     }
     M.instanceMatrix.needsUpdate = true;
     this.day(this.h);
+    this.lampT -= dt;
     if (this.tagE) this.tagE.a = this.ui.paE && (this.ui.cap > 1 || this.S.w < this.S.h) ? 0 : 1;
     for (const g of this.geese) {
       const k = g.k,
@@ -162,9 +173,11 @@ export class Flight extends Chapter {
   *run() {
     const { ui, G, bird } = this;
     yield 0.7;
+    if (G.save.tips) ui.hint('hum');
     yield* ui.pa('fa1');
     yield* ui.pa('fa2');
     ui.paOff();
+    ui.hint(null);
     bird.lookAt(0.4, 0.5);
     yield 0.4;
     this.tagE = ui.tag(`<b>${ui.T('ftag')}</b>`, () => this.cage.root.localToWorld(V(-0.95, 3.05, 0.95)), 'price', { ax: 1 });

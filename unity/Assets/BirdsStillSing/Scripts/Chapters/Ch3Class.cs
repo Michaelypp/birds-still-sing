@@ -85,6 +85,83 @@ namespace BirdsStillSing
             ring = 13;
             weekLabel = ui.AddStat(S.w * .04f, S.h * .03f);
             Week(1);
+            soft = true;
+        }
+
+        bool itKnows;
+        float done;
+
+        // who hears you hum: nobody but the class (0) until the machine is there. 1.0 repeats it, 2.0 finishes it for you, 3 and 4 hand it in after your first note. 5.0 has no use for it
+        int Pupil => desk2.localPosition.x > 8 ? 0 : par.v;
+        protected override float AnswerAfter => Pupil == 0 ? .45f : Pupil == 1 ? .8f : Pupil == 2 ? .22f : .6f;
+
+        protected override void Noticed(int i)
+        {
+            if (Pupil == 0)
+                heron.Talk();
+            if ((Pupil == 3 || Pupil == 4) && age >= done)
+            {
+                done = age + 2.2f;
+                Go(HandIn(i));
+            }
+        }
+
+        protected override IEnumerator Answer(int[] a)
+        {
+            int v = Pupil, x = a[a.Length - 1];
+            if (v == 0)
+                foreach (int i in a)
+                {
+                    if (!Murmurs)
+                        yield break;
+                    au.Note("flock", i, .34f, i % 2 == 1 ? .35f : -.3f);
+                    hall.HopAll(.3f);
+                    fx.Pulse(M.V(-3 + i * 1.6f, 1.2f, -8), Canary.Note[i], .4f, 9, 13, .5f);
+                    yield return .3f;
+                }
+            else if (v == 1)
+            {
+                // it is still learning: the last note is a little off, until you have taught it
+                for (int k = 0; k < a.Length; k++)
+                {
+                    if (!Murmurs)
+                        yield break;
+                    bool off = k == a.Length - 1 && !itKnows;
+                    ParSing(off ? (a[k] + 1) % 5 : a[k], "toy", .5f, false, .6f);
+                    if (off)
+                        par.tiltT = .35f;
+                    yield return .36f;
+                }
+
+                yield return .5f;
+                if (!itKnows)
+                    par.tiltT = 0;
+            }
+            else if (v == 2)
+                foreach (int i in new[] { x + 1, x + 4, x > 2 ? 0 : 4 })
+                {
+                    if (!Murmurs)
+                        yield break;
+                    ParSing(i % 5, "toy", .5f, true, .6f);
+                    yield return .15f;
+                }
+        }
+
+        IEnumerator HandIn(int i)
+        {
+            yield return .06f;
+            foreach (int d in new[] { 0, 2, 1, 3, 0 })
+            {
+                if (!Murmurs)
+                    yield break;
+                ParSing((i + d) % 5, "perfect", .45f, false, .6f);
+                yield return .07f;
+            }
+
+            var e = APlus(false, .42f + M.Rnd() * .1f, .3f + M.Rnd() * .08f);
+            yield return 1.3f;
+            if (e)
+                UnityEngine.Object.Destroy(e.gameObject);
         }
 
         // 0 a morning with people in it, 1 only machines
@@ -185,17 +262,24 @@ namespace BirdsStillSing
             }
         }
 
-        void APlus(bool big = false)
+        Text APlus(bool big = false, float x = -1, float y = 0)
         {
-            float x = big ? .5f : .08f + M.Rnd() * .84f, y = big ? .30f : .10f + M.Rnd() * .62f;
+            if (x < 0)
+            {
+                x = big ? .5f : .08f + M.Rnd() * .84f;
+                y = big ? .30f : .10f + M.Rnd() * .62f;
+            }
+
             pops.Add(ui.Pop("A+", x * S.w, y * S.h, (M.Rnd() - .5f) * 34, big ? 2.1f : .8f + M.Rnd() * .7f, M.Ui("#e5482d", .92f)));
             if (pops.Count > 60)
             {
-                UnityEngine.Object.Destroy(pops[0].gameObject);
+                if (pops[0])
+                    UnityEngine.Object.Destroy(pops[0].gameObject);
                 pops.RemoveAt(0);
             }
 
             au.Play("stamp", .55f, .95f + M.Rnd() * .1f);
+            return pops[pops.Count - 1];
         }
 
         void Drop()
@@ -377,6 +461,7 @@ namespace BirdsStillSing
             yield return .15f;
             ui.StaffOff();
             yield return Chorus(w1);
+            itKnows = true;
             yield return ps("c7");   // 谢谢你教我！
             yield return ui.Say("c8");   // 我其实挺喜欢它的。
             // week two
@@ -512,9 +597,11 @@ namespace BirdsStillSing
             yield return ui.Say("c17");   // 期末，我全是 A。
             yield return ui.Say("c18");   // 教室里还会喘气的，只剩我一个。
             S.To(.2f, 2.0f, 7.4f, .1f, 1.6f, 0, 32, .9f);
+            recent.Clear();
             yield return ui.Say("c19");   // 我想把第一周那句再唱一遍。
-            // no numbers, nobody who sings it first: do you remember?
-            ok = false;
+            // no numbers, nobody who sings it first: do you remember? Whoever hums it before being asked does
+            int had = Begun(w1);
+            ok = had == w1.Length;
             for (int n = 0; n < 2 && !ok; n++)
             {
                 ui.Staff(w1, true);
@@ -523,6 +610,12 @@ namespace BirdsStillSing
                 recalling = w1;
                 notes.Clear();
                 var got = new List<int>();
+                for (int i = 0; n == 0 && i < had; i++)
+                {
+                    got.Add(w1[i]);
+                    ui.Lit(i);
+                }
+
                 float t = 0;
                 while (got.Count < w1.Length && t < 14)
                 {

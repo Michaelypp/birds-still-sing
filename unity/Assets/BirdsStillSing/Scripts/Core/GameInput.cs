@@ -76,11 +76,14 @@ namespace BirdsStillSing
             return Used("act") || Used("click");
         }
 
-        /// <summary>A click that plucked a bar of the cage.</summary>
-        public void Plucked(float time)
+        /// <summary>A click that plucked a bar of the cage. It is for the bird and not for the words. A hum (soft) only keeps going what has begun.</summary>
+        public void Plucked(float time, bool soft)
         {
+            if (soft && (!last.TryGetValue("click", out float t) || time - t >= 1))
+                return;
             last["click"] = time;
-            playing.Add("click");
+            if (!soft)
+                playing.Add("click");
         }
 
         public void Forget(string what)

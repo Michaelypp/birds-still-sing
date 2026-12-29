@@ -41,6 +41,8 @@ Only got two minutes? Go straight to [the phone call home](https://michaelypp.gi
 | F (hold) | speed up, in chapters you have finished |
 | Esc | pause, all lines so far, settings |
 
+In the first five chapters the bird can also hum with 1 to 5 while the story is playing. The story goes on as it is, but in every chapter somebody else hears it.
+
 On a phone a finger does all of it: tap the bars to sing, tap anywhere for Space, hold to fly. It is better sideways.
 
 Text size, how long lines stay, hints, sounds shown as numbers, and every key can be set. Nothing can be lost.

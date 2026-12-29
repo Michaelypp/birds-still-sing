@@ -737,6 +737,12 @@ kbd {
   color: #d9fff6;
   text-shadow: 0 0 12px #6fe;
 }
+.sign.device {
+  padding: 0.22em 0.7em;
+  border-radius: 0.4em;
+  background: #07201fd9;
+  border: 1px solid #7dffe055;
+}
 .lay {
   font:
     900 calc(var(--u) * 36)/1.2 Song,
@@ -1385,6 +1391,16 @@ kbd {
   box-shadow:
     0 0 0 0.3em #86bfe944,
     0 0 0 0.62em #86bfe922;
+}
+.pa.lamp small {
+  color: #ffcf6a;
+  font-size: calc(var(--u) * 20);
+  line-height: calc(var(--u) * 19.5);
+}
+.pa.lamp small b {
+  background: #ffb52e;
+  opacity: 1;
+  box-shadow: 0 0 0.9em 0.2em #ffb52e88;
 }
 .pa p {
   font-size: calc(var(--u) * 21 * var(--cap));

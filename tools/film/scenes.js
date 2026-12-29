@@ -335,7 +335,7 @@ export const SCENES = {
         q.q.hop(0.16);
         c.ha(() => q.q.root.localToWorld(V(0.1, 1.0, 0)), q.tint);
       }
-      const s = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign');
+      const s = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign device');
       yield* d.at(5.5);
       s.off();
       ui.hint(null);
@@ -792,7 +792,7 @@ Object.assign(SCENES, {
         q.q.hop(0.16);
         c.ha(() => q.q.root.localToWorld(V(0.1, 1.0, 0)), q.tint);
       }
-      const s = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign');
+      const s = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign device');
       yield* d.at(3.7);
       s.off();
       c.out();

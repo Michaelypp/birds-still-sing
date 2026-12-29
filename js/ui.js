@@ -209,7 +209,7 @@ export class Hud {
       if (s) e.innerHTML = `<i></i><span>${esc(s)}</span>`;
     }
     e.classList.toggle('on', !!s);
-    e.classList.toggle('go', !!k && !/play|send|hear/.test(k));
+    e.classList.toggle('go', !!k && !/play|hum|send|hear/.test(k));
     e.classList.toggle('fast', !!o.fast);
     e.style.setProperty('--q', (o.q ?? 0).toFixed(2));
   }
@@ -347,6 +347,27 @@ export class Hud {
       w += this.G.dt;
       if (this.skip(w > full)) break;
       yield null;
+    }
+  }
+  // the loudspeaker lights up a sign: in the head of its panel, or alone in the same place
+  *notice(k) {
+    const own = !this.paE,
+      e = this.paE ?? this.add('pa', '<small></small>'),
+      h = e.querySelector('small'),
+      was = h.innerHTML;
+    h.innerHTML = `<b></b>${this.T(k)}`;
+    e.offsetWidth;
+    e.classList.add('on', 'lamp');
+    let t = 0;
+    while (t < 2.4 && !(own && this.paE)) {
+      t += this.G.dt;
+      yield null;
+    }
+    e.classList.remove('lamp');
+    if (!own) h.innerHTML = was;
+    else {
+      e.classList.remove('on');
+      setTimeout(() => e.remove(), 500);
     }
   }
   paOff() {

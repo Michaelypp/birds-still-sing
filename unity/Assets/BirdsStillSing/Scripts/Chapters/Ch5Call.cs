@@ -10,8 +10,8 @@ namespace BirdsStillSing
     {
         Phone ph;
         Canary mum;
-        float lit, litT, buzz, mint, dim, dimT;
-        bool falling;
+        float lit, litT, buzz, mint, dim, dimT, talkT, ear;
+        bool falling, heavy;
         /// <summary>True while the player may sing anything he likes, for tests.</summary>
         public bool Recording => recording;
 
@@ -59,10 +59,38 @@ namespace BirdsStillSing
                 float x = r.R(-14, 14), y = r.R(-2, 7), z = -r.R(16, 30), s = r.R(.25f, .7f);
                 fx.AddHalo(x, y, z, s, col[i % 3], .22f, 1);
             }
+
+            soft = true;
+        }
+
+        // over the phone she hears it a second later, and only the end of it. When the screen is dark something else is listening
+        protected override void Noticed(int i)
+        {
+            if (litT > 0 || waiting)
+                return;
+            fx.Pulse(Stage.W(ph.root, 0, 2.4f, .2f), Parrot.Mint, .5f, 2.6f, 5, .3f);
+            ear = .5f;
+        }
+
+        protected override float AnswerAfter => 1.05f;
+
+        protected override IEnumerator Answer(int[] a)
+        {
+            if (litT == 0 || heavy)
+                yield break;
+            mum.nod = .6f;
+            if (talkT > 0)
+                yield break;
+            int i = a[a.Length - 1];
+            mum.Sing(i, .3f);
+            au.Note("mum", i, .5f, .4f);
+            fx.Pulse(mum.Mouth(), "#ffb27a", .5f, 5, 6, .35f);
         }
 
         protected override void Each(float dt, float t)
         {
+            talkT -= dt;
+            ear = Mathf.Max(0, ear - dt * .8f);
             lit = M.Lerp(lit, litT, Mathf.Min(1, dt * 4));
             float l = lit;
             ph.glass.gameObject.SetActive(l < .5f);
@@ -73,7 +101,7 @@ namespace BirdsStillSing
             Vector3 w = Stage.W(ph.root, 0, 2.6f, .2f), i = Stage.W(ph.root, .1f, 3.0f, -.7f);
             S.lamp[1].Set(w.x, w.y, w.z, 9, "#ffbf70", l * 1.7f * d);
             S.lamp[2].Set(i.x, i.y, i.z, 3.4f, "#ffe2b0", l * 1.5f * (.45f + .55f * d));
-            S.lamp[3].Set(w.x, w.y - .4f, w.z + .2f, 9, Parrot.Mint, mint * 1.6f);
+            S.lamp[3].Set(w.x, w.y - .4f, w.z + .2f, 9, Parrot.Mint, Mathf.Max(mint, ear) * 1.6f);
             if (buzz > 0)
             {
                 buzz -= dt;
@@ -96,7 +124,11 @@ namespace BirdsStillSing
 
         IEnumerator Says(string key, float hold = -1, bool raw = false)
         {
-            return ui.Talk(MumPos, key, "mum", () => mum.Sing(2, .12f), hold, raw);
+            return ui.Talk(MumPos, key, "mum", () =>
+            {
+                mum.Sing(2, .12f);
+                talkT = .5f;
+            }, hold, raw);
         }
 
         IEnumerator Me(string key, float hold = .5f, bool raw = false)
@@ -120,6 +152,7 @@ namespace BirdsStillSing
             var o = ui.Loosen(src, x0, y0, W, color, head);
             float u = ui.u, fs = o.fs, stay = ui.Stay(.9f + o.plain.Length * read, true), w0 = 0;
             bool zh = G.content.lang == 0;
+            heavy = true;
             G.Heard('t', o.plain);
             Ease(.5f, v =>
             {
@@ -203,6 +236,7 @@ namespace BirdsStillSing
             }
 
             yield return .25f;
+            heavy = false;
             Go(Fade(o));
         }
 
@@ -334,13 +368,15 @@ namespace BirdsStillSing
             yield return .3f;
             yield return ui.Say("m9");   // 我们家的人，说话都这样。
             // your own song
+            recent.Clear();
             yield return Says("m10");   // 唱一句给妈听听。
             au.All(.2f);
             Numbers(true);
             ui.Hint("m11");   // 随便唱几个音（1–5），唱完停一下
             canSing = true;
             notes.Clear();
-            var song = new List<int>();
+            // what was hummed while she was still asking counts as well
+            var song = recent.GetRange(Mathf.Max(0, recent.Count - 5), Mathf.Min(5, recent.Count));
             float q = 0;
             recording = true;
             while (song.Count < 8)
@@ -399,6 +435,8 @@ namespace BirdsStillSing
             bird.LookAt(-.3f, .2f);
             bird.Hop(.05f);
             Func<Vector3> top = () => Stage.W(ph.root, 0, 3.3f, .1f);
+            // now the machine has it. From here to the bottom of the mine nothing comes out of the beak
+            soft = false;
             yield return ui.Talk(top, "m16", "m");   // 检测到一段旋律。已学会。
             foreach (int n in own)
             {

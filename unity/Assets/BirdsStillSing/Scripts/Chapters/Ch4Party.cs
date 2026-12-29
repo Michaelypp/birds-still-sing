@@ -159,6 +159,46 @@ namespace BirdsStillSing
             au.Music(G.content.Music("party"));
             canSing = true;
             ring = 7;
+            soft = true;
+        }
+
+        int lost;
+        float lostT;
+
+        /// <summary>You may sing all through the party. The translator listens, but it has no word for it.</summary>
+        public override void OnNote(int i)
+        {
+            base.OnNote(i);
+            if (State != "s_play")
+                return;
+            humT = 1.6f;
+            if (spin != null || lostT > 0 || lost > 2)
+                return;
+            lost++;
+            lostT = 7;
+            Go(NoWord());
+        }
+
+        Hud.Tag Translator(string key)
+        {
+            return ui.AddTag(ui.T(key), () => Stage.W(bird.root, .15f, 1.15f, 0), "device");
+        }
+
+        IEnumerator NoWord()
+        {
+            var e = spin = Translator("p4");   // 翻译中…
+            ui.Spinner(e);
+            yield return 1.0f;
+            if (spin != e)
+                yield break;
+            e.Off();
+            e = spin = Translator("p23");   // 无法翻译
+            au.Play("tick", .7f, .8f);
+            yield return 1.3f;
+            if (spin != e)
+                yield break;
+            e.Off();
+            spin = null;
         }
 
         void Add4(float x, float y, float z, float yaw, string tint)
@@ -181,6 +221,7 @@ namespace BirdsStillSing
         {
             float k = dim;
             beat += dt * 116 / 60;
+            lostT -= dt;
             float b = Mathf.Pow(1 - beat % 1, 2) * k;
             bool hit = Mathf.Floor(beat) != Mathf.Floor(lastBeat);
             lastBeat = beat;
@@ -212,7 +253,7 @@ namespace BirdsStillSing
                 wait.Add(G.content.Num("laughDelay"));
                 if (spin == null)
                 {
-                    spin = ui.AddTag(ui.T("p4"), () => Stage.W(bird.root, .15f, 1.15f, 0), "sign");   // 翻译中…
+                    spin = Translator("p4");   // 翻译中…
                     ui.Spinner(spin);
                 }
             }
@@ -553,11 +594,13 @@ namespace BirdsStillSing
             yield return ui.Choose(think, i => new Vector2(38, 68 + i * 12));
             G.Heard('t', think[ui.chosen]);
             // what you think goes through the translator
-            var s = ui.AddTag(ui.T("p4"), () => Stage.W(bird.root, .15f, 1.15f, 0), "sign");   // 翻译中…
-            ui.Spinner(s);
+            spin?.Off();
+            spin = Translator("p4");   // 翻译中…
+            ui.Spinner(spin);
             bird.shy = .6f;
             yield return 1.15f;
-            s.Off();
+            spin.Off();
+            spin = null;
             bird.shy = 0;
             bird.Sing(3, .3f);
             yield return ui.Talk(me, "p19", "b", () => bird.Sing(1, .12f));   // Oh yeah. That's good. 嗯，好喝。

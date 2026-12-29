@@ -38,7 +38,7 @@ namespace BirdsStillSing
             public CanvasGroup g;
             public float a = 1, ax = .5f, ay = .5f, turn;
             public bool keepIn, dead, soft;
-            public Image img;
+            public Image img, edge;
             public Image[] dots;
             /// <summary>Fills the first n of three circles.</summary>
             public Sprite full, empty;
@@ -707,7 +707,7 @@ namespace BirdsStillSing
             string s = string.IsNullOrEmpty(key) ? "" : Named(T(key));
             if (s.Length > 0 && fast)
                 s += " · " + (G.input.touch ? T("s_hold") : T("s_fast").Replace("{k}", KeyName("fast")));   // 按住这里快进 / 按住 {k} 快进
-            stateGo = key != "s_play" && key != "s_send" && key != "s_hear";
+            stateGo = key != "s_play" && key != "s_hum" && key != "s_send" && key != "s_hear";
             stateOn = s.Length > 0;
             if (!stateOn || s == stateNow)
                 return;
@@ -971,11 +971,11 @@ namespace BirdsStillSing
             public CanvasGroup g;
             public Image edge, plate, dot, ring;
             public Text head, en, zh;
-            public float a;
-            public bool say;
+            public float a, line;
+            public bool say, lamp;
         }
 
-        Speaker pa, paOut;
+        Speaker pa, paOut, sign;
         /// <summary>The loudspeaker panel is on the screen.</summary>
         public bool Announcing => pa != null;
 
@@ -987,14 +987,8 @@ namespace BirdsStillSing
                 if (paOut != null && paOut.box)
                     UnityEngine.Object.Destroy(paOut.box.gameObject);
                 paOut = null;
-                var r = Extra("announcement");
-                Color blue = M.Ui("#86bfe9"), back = M.Ui("#0c1a2b");
-                pa = new Speaker { box = r, g = r.gameObject.AddComponent<CanvasGroup>(), edge = Plate(r, M.Ui("#5f93bd", .45f), 15), plate = Plate(r, Veil(back.r, back.g, back.b, .92f), 14), ring = Img(r, disc, blue), dot = Img(r, disc, blue) };
-                pa.g.alpha = 0;
-                pa.head = Txt(r, T("fa0"), hei, 13.5f, blue, TextAnchor.MiddleLeft, false, false);   // 候鸟航空 · 16 次航班
-                pa.en = Txt(r, "", hei, 21 * cap, M.Ui("#eef6ff"), TextAnchor.UpperCenter, true, false);
-                pa.zh = Txt(r, "", hei, 17.5f * cap, M.Ui("#a9c8e2"), TextAnchor.UpperCenter, true, false);
-                LayPa("", "");
+                pa = NewSpeaker();
+                LayPa(pa, "", "");
                 G.sound.Play("chime", .95f);
                 yield return 1f;
                 if (pa == null)
@@ -1005,7 +999,7 @@ namespace BirdsStillSing
             string en = Even(G.content.PairOf(key, 1), hei, 21 * cap, max), zh = Even(G.content.PairOf(key, 0), hei, 17.5f * cap, max);
             int n = -1;
             G.Heard('a', T(key));
-            LayPa(en, zh);
+            LayPa(pa, en, zh);
             pa.say = true;
             while (t < 1)
             {
@@ -1050,18 +1044,76 @@ namespace BirdsStillSing
             pa = null;
         }
 
-        void LayPa(string en, string zh)
+        Speaker NewSpeaker()
         {
+            var r = Extra("announcement");
+            Color blue = M.Ui("#86bfe9"), back = M.Ui("#0c1a2b");
+            var p = new Speaker { box = r, g = r.gameObject.AddComponent<CanvasGroup>(), edge = Plate(r, M.Ui("#5f93bd", .45f), 15), plate = Plate(r, Veil(back.r, back.g, back.b, .92f), 14), ring = Img(r, disc, blue), dot = Img(r, disc, blue) };
+            p.g.alpha = 0;
+            p.head = Txt(r, T("fa0"), hei, 13.5f, blue, TextAnchor.MiddleLeft, false, false);   // 候鸟航空 · 16 次航班
+            p.line = Fit(p.head).y;
+            p.en = Txt(r, "", hei, 21 * cap, M.Ui("#eef6ff"), TextAnchor.UpperCenter, true, false);
+            p.zh = Txt(r, "", hei, 17.5f * cap, M.Ui("#a9c8e2"), TextAnchor.UpperCenter, true, false);
+            return p;
+        }
+
+        /// <summary>The loudspeaker lights up a sign for a moment: in the head of its panel, or alone in the same place.</summary>
+        public IEnumerator Notice(string key)
+        {
+            bool own = pa == null;
             var p = pa;
+            if (own)
+            {
+                if (sign != null && sign.box)
+                    UnityEngine.Object.Destroy(sign.box.gameObject);
+                p = sign = NewSpeaker();
+            }
+
+            Lamp(p, T(key));
+            if (own)
+                LayPa(p, "", "");
+            float t = 0;
+            while (t < 2.4f && p.box && !(own && pa != null))
+            {
+                t += G.dt;
+                yield return null;
+            }
+
+            if (own)
+                p.lamp = false;
+            else if (p.box)
+                Lamp(p, null);
+        }
+
+        // s: what it says; without it, back to the name of the flight
+        void Lamp(Speaker p, string s)
+        {
+            p.lamp = s != null;
+            Color c = M.Ui(p.lamp ? "#ffcf6a" : "#86bfe9");
+            p.head.text = s ?? T("fa0");   // 候鸟航空 · 16 次航班
+            p.head.fontSize = Mathf.RoundToInt((p.lamp ? 20 : 13.5f) * u);
+            p.head.color = p.dot.color = p.ring.color = c;
+            LayHead(p, p.box.sizeDelta.x);
+        }
+
+        void LayHead(Speaker p, float w)
+        {
+            Vector2 h = Fit(p.head);
+            float x = (w - h.x - 18 * u) / 2, y = 10 * u + p.line / 2;
+            Put(p.dot.rectTransform, x, y - 4 * u, 8 * u, 8 * u);
+            Put(p.ring.rectTransform, x - 5 * u, y - 9 * u, 18 * u, 18 * u);
+            Put(p.head.rectTransform, x + 18 * u, y - h.y / 2, h.x, h.y);
+        }
+
+        void LayPa(Speaker p, string en, string zh)
+        {
             float max = Mathf.Min(990 * u, G.stage.w * .92f) - 48 * u, y = 10 * u;
             p.en.text = en;
             p.zh.text = zh;
             Vector2 h = Fit(p.head), a = en == "" ? Vector2.zero : Fit(p.en, max), b = zh == "" ? Vector2.zero : Fit(p.zh, max);
-            float w = Mathf.Max(h.x + 18 * u, Mathf.Max(a.x, b.x)) + 52 * u, x = (w - h.x - 18 * u) / 2;
-            Put(p.dot.rectTransform, x, y + h.y / 2 - 4 * u, 8 * u, 8 * u);
-            Put(p.ring.rectTransform, x - 5 * u, y + h.y / 2 - 9 * u, 18 * u, 18 * u);
-            Put(p.head.rectTransform, x + 18 * u, y, h.x, h.y);
-            y += h.y + 4 * u;
+            float w = Mathf.Max(h.x + 18 * u, Mathf.Max(a.x, b.x)) + 52 * u;
+            LayHead(p, w);
+            y += p.line + 4 * u;
             Put(p.en.rectTransform, (w - a.x) / 2, y, a.x, a.y);
             y += a.y + 3 * u;
             Put(p.zh.rectTransform, (w - b.x) / 2, y, b.x, b.y);
@@ -1080,14 +1132,14 @@ namespace BirdsStillSing
             p.g.alpha = k;
             p.box.anchoredPosition = new Vector2((G.stage.w - p.box.sizeDelta.x) / 2, -(G.stage.h * .065f - (1 - k) * 14 * u));
             Color c = p.dot.color;
-            p.dot.color = new Color(c.r, c.g, c.b, p.say ? 1 : .5f);
-            p.ring.color = new Color(c.r, c.g, c.b, p.say ? .16f + .10f * M.Sin(t * 9) : 0);
+            p.dot.color = new Color(c.r, c.g, c.b, p.say || p.lamp ? 1 : .5f);
+            p.ring.color = new Color(c.r, c.g, c.b, p.say || p.lamp ? .16f + .10f * M.Sin(t * 9) : 0);
             if (!on && p.a <= 0)
                 UnityEngine.Object.Destroy(p.box.gameObject);
         }
 
         // ------------------------------------------------------------ labels that follow a place in the world
-        /// <summary>c: num (a key), price (title and a second line), sign, lt, lay, note, job (flies along, under the notes), pop, awake (a note over a bird), dots (three circles, see Count). size changes the letters of lay.</summary>
+        /// <summary>c: num (a key), price (title and a second line), sign, device (the same on a small dark plate), lt, lay, note, job (flies along, under the notes), pop, awake (a note over a bird), dots (three circles, see Count). size changes the letters of lay.</summary>
         public Tag AddTag(string s, Func<Vector3> pos, string c, float a = 1, float ax = .5f, float ay = .5f, float size = 36)
         {
             var r = Box(tagsR, c);
@@ -1179,6 +1231,18 @@ namespace BirdsStillSing
                 W = f.x;
                 H = f.y;
                 Put(t.text.rectTransform, 0, 0, W, H);
+            }
+            else if (c == "device")
+            {
+                t.edge = Plate(r, M.Ui("#7dffe0", .33f), 8.5f);
+                t.img = Plate(r, Veil(.027f, .125f, .122f, .85f), 7.5f);
+                t.text = Txt(r, s, hei, 19, M.Ui("#d9fff6"), TextAnchor.MiddleLeft, false, false);
+                f = Fit(t.text);
+                W = f.x + 27 * u;
+                H = f.y + 9 * u;
+                Put(t.text.rectTransform, 13.5f * u, 4.5f * u, f.x, f.y);
+                Put(t.img.rectTransform, 0, 0, W, H);
+                Put(t.edge.rectTransform, -1.1f * u, -1.1f * u, W + 2.2f * u, H + 2.2f * u);
             }
             else
             {
@@ -1334,6 +1398,13 @@ namespace BirdsStillSing
                     paOut = null;
             }
 
+            if (sign != null)
+            {
+                TickPa(sign, sign.lamp, dt, t);
+                if (!sign.lamp && sign.a <= 0)
+                    sign = null;
+            }
+
             if (spinners.Count > 0)
                 foreach (var s in spinners)
                     if (s)
@@ -1398,10 +1469,20 @@ namespace BirdsStillSing
 
         public void Spinner(Tag t)
         {
+            float x = -14 * u, W = t.box.sizeDelta.x + 25 * u, H = t.box.sizeDelta.y;
+            // on a plate it gets a place of its own
+            if (t.img)
+            {
+                x = 23 * u;
+                t.box.sizeDelta = t.img.rectTransform.sizeDelta = new Vector2(W, H);
+                t.text.rectTransform.anchoredPosition += new Vector2(25 * u, 0);
+                Put(t.edge.rectTransform, -1.1f * u, -1.1f * u, W + 2.2f * u, H + 2.2f * u);
+            }
+
             var i = Img(t.box, ringS, Color.white);
             i.rectTransform.pivot = new Vector2(.5f, .5f);
             i.rectTransform.sizeDelta = new Vector2(18, 18) * u;
-            i.rectTransform.anchoredPosition = new Vector2(-14 * u, -t.box.sizeDelta.y / 2);
+            i.rectTransform.anchoredPosition = new Vector2(x, -H / 2);
             spinners.Add(i.rectTransform);
         }
 
@@ -1990,7 +2071,7 @@ namespace BirdsStillSing
             Empty(extraR);
             spinners.Clear();
             clicks.RemoveAll(c => !c.r || c.r.IsChildOf(extraR));
-            pa = paOut = null;
+            pa = paOut = sign = null;
             StaffOff();
             cardOn = false;
             Lyre(false);

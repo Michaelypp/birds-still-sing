@@ -24,6 +24,8 @@
 
 "//num": "调难度就改这里。",
 "num": {
+  "// hum": "第一到五章：剧情播放的时候按 1–5，小鸟哼得多响。0 就是不让它哼",
+  "hum": 0.36,
   "// laughDelay": "第四章：按下空格以后，笑声过几秒才出来",
   "laughDelay": 0.75,
   "// laughWindow": "第四章：你的笑和大家的笑差几秒以内，算跟上了",
@@ -129,6 +131,7 @@
 
   "// 左下角的小字：现在轮到谁": "",
   "s_play": ["正在播放", "Story playing"],
+  "s_hum": ["正在播放，随便哼", "Story playing, hum away"],
   "s_fast": ["按住 {k} 快进", "hold {k} to speed up"],
   "s_hold": ["按住这里快进", "hold here to speed up"],
   "s_hear": ["先听一遍", "Listen first"],
@@ -152,6 +155,7 @@
   "// 第二章 远走高飞（fa 开头的是机舱广播，两种语言一起显示）": "",
   "f1": ["我第一次飞，是坐在笼子里飞的。", "The first time I ever flew, I was sitting in a cage."],
   "f2": ["空格：扑腾", "Space: flap"],
+  "hum": ["1–5：无聊就哼两声", "1–5: bored? Hum a little"],
   "f3": ["你飞得挺高啊。", "Flying pretty high there, huh."],
   "f4": ["从那天起，家里永远比我早十六个小时。", "From that day on, home was always sixteen hours ahead of me."],
   "f5": ["我在今天。他们在明天。", "I live in today. They live in tomorrow."],
@@ -166,6 +170,9 @@
   "fa4": ["欢迎来到加利福尼亚，当地时间早上八点。感谢您选择候鸟航空。", "Welcome to California. The local time is 8 a.m. Thank you for flying Migratory Airlines."],
   "fa5": ["打开行李架时请小心，里面的东西可能在飞行中移了位。", "Please take care when opening the overhead bins, as items may have shifted during flight."],
   "f7": ["我也是。", "So had I."],
+  "// 剧情播放时哼歌，广播会亮这两句": "",
+  "f_no": ["请勿鸣叫", "NO CHIRPING, PLEASE"],
+  "f_no2": ["说的就是你", "YES, YOU"],
 
   "// 第三章 鹦鹉学舌（{n} 会换成数字）": "",
   "c_w": ["第 {n} 周", "Week {n}"],
@@ -216,6 +223,8 @@
   "p20": ["That's pretty good.\n挺好喝的。", "That's pretty good."],
   "p21": ["所有人都看着我。", "Everyone was looking at me."],
   "p22": ["那杯水，我也不喜欢。", "I didn't like that water either."],
+  "// 在派对上唱自己的歌，翻译器会这样说": "",
+  "p23": ["无法翻译", "no translation"],
 
   "// 第五章 报喜不报忧": "",
   "m1": ["妈妈从明天打来电话。", "Mom is calling from tomorrow."],
@@ -353,6 +362,7 @@
   "stay2": ["点一下才走", "Until I tap"],
   "s_laugh": ["点屏幕：一起笑", "Tap: laugh along"],
   "f2": ["[点屏幕]：扑腾", "[Tap]: flap"],
+  "hum": ["[拨笼条]：无聊就哼两声", "[Pluck the bars]: hum a little"],
   "p3": ["他们笑的时候，[点屏幕]一起笑", "When they laugh, [tap] and laugh along"],
   "p14": ["[点屏幕]：接过来", "[Tap]: take it"],
   "p15": ["[点屏幕]：抿一口", "[Tap]: take a sip"],

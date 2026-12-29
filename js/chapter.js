@@ -16,6 +16,9 @@ export class Chapter {
     this.nums = [];
     this.t = 0;
     this.jobs = [];
+    this.tune = [];
+    this.recent = [];
+    this.rest = this.humT = 0;
   }
   // may the pointer pluck the bars? Not while the game waits for one key: then every tap is that key
   get plucks() {
@@ -40,8 +43,41 @@ export class Chapter {
               ? 's_act'
               : 's_play';
   }
+  // In the first five chapters (soft) the bird may hum to itself while the story goes on. Nothing changes by it, but somebody may hear it
+  get murmurs() {
+    if (!this.soft || !(this.G.num.hum > 0) || this.ui.carding) return false;
+    const k = this.state();
+    return k === 's_play' || (k === 's_act' && !this.wantsTab);
+  }
+  murmur(i) {
+    const c = this.cage;
+    this.bird.sing(i, 0.2);
+    this.au.note('bird', i, { v: this.G.num.hum });
+    c.wob[i] = Math.max(c.wob[i], 0.018);
+    c.strings[i].hit = Math.max(c.strings[i].hit ?? 0, 0.35);
+    this.puff(this.bird.mouth(), i, 1);
+    if (this.ui.hintK === 'hum') this.ui.hint(null);
+    this.humT = 1.6;
+    this.tune = [...this.tune.slice(-3), i];
+    this.recent = [...this.recent.slice(-7), i + 1];
+    this.rest = 0;
+    this.noticed(i);
+  }
+  // somebody notices every note at once, or answers the last four when it has been still for a moment (reply)
+  noticed(i) {}
+  *answer(a) {}
+  get reply() {
+    return 0.6;
+  }
+  // how many notes of a phrase have been hummed already, before anybody asked for it: all of them, or the first ones a moment ago
+  begun(a) {
+    for (let k = Math.min(a.length, this.recent.length); k > 0; k--)
+      if (this.recent.slice(-k).join() === a.slice(0, k).join() && (k === a.length || this.rest < 0.8)) return k;
+    return 0;
+  }
   // a note at the wrong moment: the beak opens and nothing comes out
   mute(i) {
+    if (this.murmurs) return this.murmur(i);
     this.bird?.sing(i, 0.14);
     this.au.play('mute', { v: 0.8 });
     this.ui.nudge();
@@ -69,6 +105,12 @@ export class Chapter {
   }
   update(dt, t) {
     this.t += dt;
+    this.humT = Math.max(0, this.humT - dt);
+    this.rest += dt;
+    if (this.tune.length && this.rest > this.reply) {
+      if (this.murmurs) this.go(this.answer(this.tune));
+      this.tune = [];
+    }
     this.tick(dt, t);
     for (const j of this.jobs) j.step(dt);
     this.jobs = this.jobs.filter(j => !j.done);

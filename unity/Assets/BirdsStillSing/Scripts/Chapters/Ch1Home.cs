@@ -21,6 +21,7 @@ namespace BirdsStillSing
             au.Music(G.content.Music("home"));
             Numbers(true);
             ring = 9;
+            soft = true;
         }
 
         /// <summary>The window at home; cloth gets the washing on the line. open: here the bars are gone and the window stands open. plain: no mug on the ledge.</summary>
@@ -132,17 +133,33 @@ namespace BirdsStillSing
             Blink(t);
         }
 
-        void MumRing()
+        void MumRing(float k = 1.1f)
         {
-            fx.Pulse(M.V(6.5f, 2.2f, 2.5f), "#ff9f6a", 1.1f, 9, 8.5f, .5f);
+            fx.Pulse(M.V(6.5f, 2.2f, 2.5f), "#ff9f6a", k, 9, 8.5f, .5f);
         }
 
-        void Hum(int i)
+        void Hum(int i, float v = .9f)
         {
-            au.Note("mum", i, .9f, .5f);
-            MumRing();
+            au.Note("mum", i, v, .5f);
+            MumRing(.7f + .45f * v);
             bird.LookAt(.9f, .15f);
         }
+
+        bool alone;
+
+        // at home somebody hums along with everything you sing, until the cage is shut
+        protected override IEnumerator Answer(int[] a)
+        {
+            foreach (int i in a)
+            {
+                if (!Murmurs || alone)
+                    yield break;
+                Hum(i, .45f);
+                yield return .34f;
+            }
+        }
+
+        protected override float AnswerAfter => .45f;
 
         void Drop(int i)
         {
@@ -291,6 +308,7 @@ namespace BirdsStillSing
             au.All(.25f);
             foreach (var q in paid)
                 q?.Off();
+            alone = true;
             yield return Close();
             yield return .9f;
             S.To(.4f, 2.2f, 8.6f, .15f, 1.72f, 0, 30, .8f);

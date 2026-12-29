@@ -389,7 +389,7 @@ namespace BirdsStillSing
                 lastString = -1;
                 if (!hud.Down(input.pointer) && !paused && hud.pageUp == null)
                     if (Strum(false))
-                        input.Plucked(time);
+                        input.Plucked(time, !(chapter.Plucks || chapter.isTitle));
                     else
                         input.Press("click");
             }
@@ -434,17 +434,22 @@ namespace BirdsStillSing
             // whose turn it is, small in the corner. A key that does nothing right now makes the sign shake
             string sign = chapter == null || chapter.isTitle || hud.carding ? "" : chapter.State;
             canFast = (sign == "s_play" || sign == "s_hear") && save.Done(chapter.n);
+            if (sign == "s_play" && chapter.Humming)
+                sign = "s_hum";
             hud.State(save.tips && !(chapter != null && chapter.over) ? sign : "", canFast, chapter != null ? chapter.waited : 0, d);
             if (input.Has("act") && c != null && !c.isTitle && c == chapter)
                 hud.Nudge();
             stage.Draw(time);
         }
 
-        /// <summary>The five front bars of the cage can be plucked with the pointer, and so can the numbers under them while the bars are still missing.</summary>
+        /// <summary>
+        /// The five front bars of the cage can be plucked with the pointer, and so can the numbers under them while the bars are still missing.
+        /// While the story goes on a finger makes the bird hum. A mouse hurries the words then; whoever has one has the keys as well.
+        /// </summary>
         bool Strum(bool drag)
         {
             var c = chapter?.cage;
-            if (c == null || !(chapter.Plucks || chapter.isTitle))
+            if (c == null || !(chapter.Plucks || chapter.isTitle || input.touch && chapter.Murmurs && chapter.State == "s_play"))
                 return false;
             int b = -1;
             float bd = 1e9f;

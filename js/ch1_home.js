@@ -142,6 +142,7 @@ export class Home extends Chapter {
     this.numbers(true);
     this.bird.shy = 0;
     this.ring = 9;
+    this.soft = true;
   }
   tick(dt, t) {
     this.cloth.forEach((n, i) => {
@@ -156,8 +157,19 @@ export class Home extends Chapter {
   }
   hum(i, v = 0.9) {
     this.au.note('mum', i, { v, pan: 0.5 });
-    this.fx.pulse(V(6.5, 2.2, 2.5), '#ff9f6a', 1.1, 9, 8.5, 0.5);
+    this.fx.pulse(V(6.5, 2.2, 2.5), '#ff9f6a', 0.7 + 0.45 * v, 9, 8.5, 0.5);
     this.bird.lookAt(0.9, 0.15);
+  }
+  // at home somebody hums along with everything you sing, until the cage is shut
+  *answer(a) {
+    for (const i of a) {
+      if (!this.murmurs || this.alone) return;
+      this.hum(i, 0.45);
+      yield 0.34;
+    }
+  }
+  get reply() {
+    return 0.45;
   }
   drop(i) {
     const s = this.cage.strings[i],
@@ -302,6 +314,7 @@ export class Home extends Chapter {
     this.numbers(false);
     this.au.all(0.25);
     paid.forEach(t => t.off());
+    this.alone = true;
     yield* this.close();
     yield 0.9;
     this.S.to(0.4, 2.2, 8.6, 0.15, 1.72, 0, 30, 0.8);

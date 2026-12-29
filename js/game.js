@@ -108,10 +108,7 @@ class Input {
       this.hold = true;
       this.finger = e.pointerId;
       this.last = -1;
-      if (this.strum(false)) {
-        this.at.click = G.time;
-        this.play.click = true;
-      } else this.press('click');
+      if (!this.strum(false)) this.press('click');
     });
     const up = e => {
       this.fastHeld = false;
@@ -122,11 +119,13 @@ class Input {
     addEventListener('pointercancel', up);
     c.addEventListener('contextmenu', e => e.preventDefault());
   }
-  // the five front bars can be plucked with the pointer, and so can the numbers under them while the bars are still missing
+  // the five front bars can be plucked with the pointer, and so can the numbers under them while the bars are still missing.
+  // soft: the story goes on and a finger makes the bird hum. A mouse hurries the words then, whoever has one has the keys as well
   strum(drag) {
     const ch = this.G.chapter,
-      c = ch?.cage;
-    if (!c || !(ch.plucks || ch.title)) return false;
+      c = ch?.cage,
+      soft = !(ch?.plucks || ch?.title);
+    if (!c || (soft && !(this.G.ui.touch && ch.murmurs && ch.state() === 's_play'))) return false;
     let b = -1,
       bd = 1e9;
     const S = this.G.stage;
@@ -147,6 +146,11 @@ class Input {
     if (drag && b === this.last) return true;
     this.last = b;
     this.note(b);
+    // a pluck is for the bird and not for the words. A hum only keeps going what has begun
+    if (!drag && (!soft || this.G.time - this.at.click < 1)) {
+      this.at.click = this.G.time;
+      this.play.click ||= !soft;
+    }
     return true;
   }
   // which action a key belongs to, and what the key of an action is called
@@ -471,7 +475,10 @@ export class Game {
     const c = this.chapter,
       k = !c || c.title || this.ui.carding ? '' : c.state();
     this.canFast = (k === 's_play' || k === 's_hear') && this.save.done.includes(c.n);
-    this.ui.state(this.save.tips && !c?.over ? k : '', { fast: this.canFast, q: c?.waited });
+    this.ui.state(this.save.tips && !c?.over ? (k === 's_play' && c.humT > 0 ? 's_hum' : k) : '', {
+      fast: this.canFast,
+      q: c?.waited,
+    });
   }
   frame(dt, draw = true) {
     if (this.paused) return;

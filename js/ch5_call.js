@@ -123,9 +123,31 @@ export class Call extends Chapter {
     for (let i = 0; i < 24; i++)
       this.fx.halo(r.r(-14, 14), r.r(-2, 7), -r.r(16, 30), r.r(0.25, 0.7), ['#ffcf8a', '#ff9f6a', '#8ac6ff'][i % 3], 0.22, 1);
     this.buzz = 0;
+    this.soft = true;
+    this.talkT = 0;
+  }
+  // over the phone she hears it a second later, and only the end of it. When the screen is dark something else is listening
+  noticed() {
+    if (this.litT || this.waiting) return;
+    this.fx.pulse(this.ph.localToWorld(V(0, 2.4, 0.2)), MINT, 0.5, 2.6, 5, 0.3);
+    this.ear = 0.5;
+  }
+  get reply() {
+    return 1.05;
+  }
+  *answer(a) {
+    if (!this.litT || this.falling) return;
+    this.mum.nod = 0.6;
+    if (this.talkT > 0) return;
+    const i = a[a.length - 1];
+    this.mum.sing(i, 0.3);
+    this.au.note('mum', i, { v: 0.5, pan: 0.4 });
+    this.fx.pulse(this.mum.mouth(), '#ffb27a', 0.5, 5, 6, 0.35);
   }
   tick(dt, t) {
     const S = this.S;
+    this.talkT -= dt;
+    this.ear = Math.max(0, (this.ear ?? 0) - dt * 0.8);
     this.lit = lerp(this.lit, this.litT, Math.min(1, dt * 4));
     const l = this.lit;
     this.scr.visible = l < 0.5;
@@ -137,7 +159,7 @@ export class Call extends Chapter {
     S.light(1, w.x, w.y, w.z, 9, '#ffbf70', l * 1.7 * d);
     const i = this.ph.localToWorld(V(0.1, 3.0, -0.7));
     S.light(2, i.x, i.y, i.z, 3.4, '#ffe2b0', l * 1.5 * (0.45 + 0.55 * d));
-    const m = this.mint ?? 0;
+    const m = Math.max(this.mint ?? 0, this.ear);
     S.light(3, w.x, w.y - 0.4, w.z + 0.2, 9, MINT, m * 1.6);
     if (this.buzz > 0) {
       this.buzz -= dt;
@@ -152,7 +174,11 @@ export class Call extends Chapter {
     return this.bird.root.localToWorld(V(0.1, 1.0, 0));
   }
   says(k, o) {
-    return this.ui.talk(() => this.mp(), k, 'mum', { on: () => this.mum.sing(2, 0.12), ...o });
+    const on = () => {
+      this.mum.sing(2, 0.12);
+      this.talkT = 0.5;
+    };
+    return this.ui.talk(() => this.mp(), k, 'mum', { on, ...o });
   }
   // letters let go one after the other; the ones in [ ] stay and move together. The sentence stands on a dark cloud, so that it can be read in front of anything, and long enough to be read.
   // o.head: whose thought it is (then the cloud hangs over that head), o.read: seconds for a letter
@@ -161,6 +187,7 @@ export class Call extends Chapter {
       u = ui.u,
       zh = G.lang === 0,
       { L, cloud, plain, fs, put } = ui.letters(src, x0, y0, W, color, o);
+    this.falling = true;
     G.heard('t', src.replace(/[\[\]]/g, ''));
     {
       const hold = ui.stay(0.9 + plain.length * (o.read ?? (zh ? 0.055 : 0.024)), true);
@@ -237,6 +264,7 @@ export class Call extends Chapter {
       yield null;
     }
     yield 0.25;
+    this.falling = false;
     const s = this;
     this.go(
       (function* () {
@@ -335,13 +363,15 @@ export class Call extends Chapter {
     yield* this.says(G.content.fine[G.lang], { raw: true, hold: 1.0 });
     yield 0.3;
     yield* ui.say('m9');
+    this.recent = [];
     yield* this.says('m10');
     au.all(0.2);
     this.numbers(true);
     ui.hint('m11');
     this.canSing = true;
     this.notes.length = 0;
-    const song = [];
+    // what was hummed while she was still asking counts as well
+    const song = this.recent.slice(-5);
     let q = 0;
     this.recording = true;
     while (song.length < 8) {
@@ -391,6 +421,8 @@ export class Call extends Chapter {
     bird.lookAt(-0.3, 0.2);
     bird.hop(0.05);
     const pp = () => this.ph.localToWorld(V(0, 3.3, 0.1));
+    // now the machine has it. From here to the bottom of the mine nothing comes out of the beak
+    this.soft = false;
     yield* ui.talk(pp, 'm16', 'm');
     for (const n of G.save.song) {
       au.note('perfect', n - 1, { v: 0.8, pan: 0.4 });

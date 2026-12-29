@@ -16,7 +16,8 @@ namespace BirdsStillSing
         readonly Goose[] geese = new Goose[7];
         float gx = -16, lookIn, hour;
         bool canFlap;
-        int flaps;
+        int flaps, told;
+        float lampT;
         Hud.Tag tag;
         public bool CanFlap => canFlap;
 
@@ -72,6 +73,18 @@ namespace BirdsStillSing
             Day(0);
             S.Cut(.6f, 2.35f, 10.6f, .45f, 1.72f, 0, 31);
             au.Music(G.content.Music("fly"));
+            soft = true;
+        }
+
+        // there are rules on board. Twice the sign lights up, then they give up
+        protected override void Noticed(int i)
+        {
+            if (lampT > 0 || told > 1)
+                return;
+            lampT = 5;
+            au.Play("ding", .5f);
+            Go(ui.Notice(told++ > 0 ? "f_no2" : "f_no"));   // 请勿鸣叫 / 说的就是你
+            Ease(1.4f, k => bird.shy = .7f * (1 - k));
         }
 
         // 0 noon, .5 night over the ocean, 1 morning
@@ -107,6 +120,7 @@ namespace BirdsStillSing
             }
 
             Day(hour);
+            lampT -= dt;
             if (tag != null)
                 tag.a = ui.Announcing && (ui.cap > 1 || S.w < S.h) ? 0 : 1;
             for (int k = 0; k < 7; k++)
@@ -151,9 +165,12 @@ namespace BirdsStillSing
         public override IEnumerator Run()
         {
             yield return .7f;
+            if (G.save.tips)
+                ui.Hint("hum");   // 1–5：无聊就哼两声
             yield return ui.Pa("fa1");   // 女士们、先生们，欢迎乘坐候鸟航空 16 次航班，前往美国加利福尼亚。
             yield return ui.Pa("fa2");   // 请收起小桌板，系好安全带，并确认您的笼门已经锁好。
             ui.PaOff();
+            ui.Hint(null);
             bird.LookAt(.4f, .5f);
             yield return .4f;
             tag = ui.AddTag(ui.T("ftag"), () => Stage.W(cage.root, -.95f, 3.05f, .95f), "price", 1, 1);   // 活体动物 · F-1 · 单程

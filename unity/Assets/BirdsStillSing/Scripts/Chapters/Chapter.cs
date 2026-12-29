@@ -75,9 +75,74 @@ namespace BirdsStillSing
         /// <summary>The keys 1 to 5 stand under the bars.</summary>
         public bool Numbered => nums.Count > 0;
 
+        /// <summary>In the first five chapters (soft) the bird may hum to itself while the story goes on. Nothing changes by it, but somebody may hear it.</summary>
+        public bool Murmurs => soft && G.content.Num("hum") > 0 && !ui.carding && (State == "s_play" || State == "s_act" && !wantsTab);
+        /// <summary>It has just hummed; the small sign says that this is all right.</summary>
+        public bool Humming => humT > 0;
+        protected bool soft;
+        protected float humT;
+        readonly List<int> tune = new List<int>();
+        /// <summary>The last notes that were hummed (1-5).</summary>
+        protected readonly List<int> recent = new List<int>();
+        float rest;
+
+        void Murmur(int i)
+        {
+            bird.Sing(i, .2f);
+            au.Note("bird", i, G.content.Num("hum"));
+            cage.wob[i] = Mathf.Max(cage.wob[i], .018f);
+            cage.strings[i].hit = Mathf.Max(cage.strings[i].hit, .35f);
+            Puff(bird.Mouth(), i, 1);
+            if (ui.HintKey == "hum")
+                ui.Hint(null);
+            humT = 1.6f;
+            if (tune.Count > 3)
+                tune.RemoveAt(0);
+            tune.Add(i);
+            if (recent.Count > 7)
+                recent.RemoveAt(0);
+            recent.Add(i + 1);
+            rest = 0;
+            Noticed(i);
+        }
+
+        /// <summary>Somebody notices every note at once ...</summary>
+        protected virtual void Noticed(int i)
+        {
+        }
+
+        /// <summary>... or answers the last four, when it has been still for a moment.</summary>
+        protected virtual IEnumerator Answer(int[] a)
+        {
+            yield break;
+        }
+
+        protected virtual float AnswerAfter => .6f;
+
+        /// <summary>How many notes of a phrase have been hummed already, before anybody asked for it: all of them, or the first ones a moment ago.</summary>
+        protected int Begun(int[] a)
+        {
+            for (int k = Mathf.Min(a.Length, recent.Count); k > 0; k--)
+            {
+                int i = 0;
+                while (i < k && recent[recent.Count - k + i] == a[i])
+                    i++;
+                if (i == k && (k == a.Length || rest < .8f))
+                    return k;
+            }
+
+            return 0;
+        }
+
         /// <summary>A note at the wrong moment: the beak opens and nothing comes out.</summary>
         public void Mute(int i)
         {
+            if (Murmurs)
+            {
+                Murmur(i);
+                return;
+            }
+
             bird?.Sing(i, .14f);
             au.Play("mute", .8f);
             ui.Nudge();
@@ -139,6 +204,15 @@ namespace BirdsStillSing
         public void Tick(float dt, float t)
         {
             age += dt;
+            humT = Mathf.Max(0, humT - dt);
+            rest += dt;
+            if (tune.Count > 0 && rest > AnswerAfter)
+            {
+                if (Murmurs)
+                    Go(Answer(tune.ToArray()));
+                tune.Clear();
+            }
+
             Each(dt, t);
             for (int i = 0; i < jobs.Count; i++)
                 jobs[i].Step(dt);

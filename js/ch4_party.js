@@ -179,6 +179,30 @@ export class Party extends Chapter {
     this.heard = [];
     this.last = null;
     this.ring = 7;
+    this.soft = true;
+    this.lost = this.lostT = 0;
+  }
+  // you may sing all through the party. The translator listens, but it has no word for it
+  onNote(i) {
+    super.onNote(i);
+    if (this.state() !== 's_play') return;
+    this.humT = 1.6;
+    if (this.spin || this.lostT > 0 || this.lost > 2) return;
+    this.lost++;
+    this.lostT = 7;
+    this.go(this.noWord());
+  }
+  *noWord() {
+    const { ui, bird } = this,
+      e = (this.spin = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign device'));
+    yield 1.0;
+    if (this.spin !== e) return;
+    e.el.innerHTML = ui.T('p23');
+    this.au.play('tick', { v: 0.7, rate: 0.8 });
+    yield 1.3;
+    if (this.spin !== e) return;
+    e.off();
+    this.spin = null;
   }
   lineUp(c) {
     mesh(
@@ -200,6 +224,7 @@ export class Party extends Chapter {
     const S = this.S,
       k = this.dim ?? 1;
     this.beat += (dt * 116) / 60;
+    this.lostT -= dt;
     const b = Math.pow(1 - (this.beat % 1), 2) * k;
     this.ball.rotation.y = t * 0.5;
     this.hall.jump = Math.max(this.hall.jump ?? 0, b * 0.5);
@@ -223,7 +248,7 @@ export class Party extends Chapter {
         this.spin = this.ui.tag(
           '<i class="spin"></i>' + this.ui.T('p4'),
           () => this.bird.root.localToWorld(V(0.15, 1.15, 0)),
-          'sign',
+          'sign device',
         );
     }
     if (this.wait.length) {
@@ -532,10 +557,12 @@ export class Party extends Chapter {
       );
     G.heard('t', ui.T(w[n]));
     // what you think goes through the translator
-    const s = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign');
+    this.spin?.off();
+    this.spin = ui.tag('<i class="spin"></i>' + ui.T('p4'), () => bird.root.localToWorld(V(0.15, 1.15, 0)), 'sign device');
     bird.shy = 0.6;
     yield 1.15;
-    s.off();
+    this.spin.off();
+    this.spin = null;
     bird.shy = 0;
     bird.sing(3, 0.3);
     yield* ui.talk(bp, 'p19', 'b', { on: () => bird.sing(1, 0.12) });
