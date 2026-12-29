@@ -267,18 +267,27 @@ export class Home extends Chapter {
       yield 0.3;
       this.drop(i);
       yield 0.55;
+      // one thing after the other: what they are making, and what it cost them
+      if (!n) yield* ui.say('h4');
       const t = ui.tag(`<b>${ui.L(b.t)}</b><span>${ui.L(b.q)}</span>`, () => this.cage.at(i, 2.72), 'price', { ay: 1 });
       bird.yawT = i > 2 ? -0.35 : -1.35;
-      if (!n) {
-        yield 0.8;
-        yield* ui.say('h4');
-      } else yield n === 4 ? 2.4 : 1.75;
+      yield* this.read(ui.L(b.t).length + ui.L(b.q).length);
+      if (n === 4) yield 0.5;
       t.off();
       bird.yawT = -0.85;
       n++;
     }
     bird.lookAt(0.9, 0.15);
     yield* ui.say('h5');
+    // sung in one go, every note brings back what it was made of
+    const paid = [];
+    const price = i => {
+      const b = G.content.bars.find(b => b.s === i + 1),
+        d = i - 2;
+      paid.push(
+        ui.tag(`<b>${ui.L(b.t)}</b>`, () => this.cage.at(i, 1.6 - Math.abs(d) * 0.42), 'price', { ax: 0.5 - Math.sign(d) * 0.58 }),
+      );
+    };
     yield* this.learn(G.content.songs.home, {
       voice: 'mum',
       pan: 0.5,
@@ -286,11 +295,13 @@ export class Home extends Chapter {
       gap: 0.5,
       rit: true,
       help: true,
+      good: (k, a) => price(a[k - 1] - 1),
     });
-    yield 0.5;
+    yield 1.6;
     ui.staffOff();
     this.numbers(false);
     this.au.all(0.25);
+    paid.forEach(t => t.off());
     yield* this.close();
     yield 0.9;
     this.S.to(0.4, 2.2, 8.6, 0.15, 1.72, 0, 30, 0.8);

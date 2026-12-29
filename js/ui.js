@@ -28,6 +28,13 @@ export class Hud {
         G.audio.unlock();
         G.input.press('hear');
       }
+      // the numbers of the phrase can be touched as well
+      const dot = e.target.closest('g[data-n]');
+      if (dot) {
+        e.stopPropagation();
+        G.audio.unlock();
+        G.input.note(+dot.dataset.n);
+      }
     });
     this.hintE.addEventListener('pointerdown', e => {
       if (e.target.closest('.shut')) {
@@ -47,8 +54,15 @@ export class Hud {
       b.dataset.n === 'own' ? G.input.press('act') : G.input.note(+b.dataset.n - 1);
     });
   }
+  // played with a finger: other words, and no keys drawn where one can simply tap
+  get touch() {
+    return document.body.classList.contains('touch');
+  }
+  set touch(on) {
+    document.body.classList.toggle('touch', on);
+  }
   scale(w, h) {
-    this.u = clamp(Math.min(w / 1280, h / 720), 0.58, 2.4);
+    this.u = clamp(Math.min(w / 1280, h / 720), 0.64, 2.4);
     if (w < h) this.u = clamp(Math.min(w / 640, h / 1000), 0.5, 1.5);
     this.cap = [1, 1.25, 1.5][this.G.save.cap || 0];
     const r = document.documentElement.style;
@@ -56,7 +70,7 @@ export class Hud {
     r.setProperty('--cap', this.cap);
   }
   T(k, o) {
-    const t = this.G.text[k];
+    const t = (this.touch && this.G.content.touch?.[k]) || this.G.text[k];
     let s = t ? t[this.G.lang] : k;
     if (o) for (const n in o) s = s.replace('{' + n + '}', o[n]);
     return s;
@@ -79,20 +93,21 @@ export class Hud {
             .join(' ').length;
     return esc(s.slice(0, i)) + '<br>' + esc(s.slice(i).trim());
   }
-  // keys are called what they are set to
+  // keys are called what they are set to. What stands in [ ] looks like a key as well
   named(s, f) {
     const I = this.G.input;
-    return s.replace(/(空格|Space|Tab|WASD|1–5|Arrows|方向键)/g, m =>
+    return s.replace(/\[(.+?)\]|空格|Space|Tab|WASD|1–5|Arrows|方向键/g, (m, own) =>
       f(
-        m === '空格' || m === 'Space'
-          ? I.name('act')
-          : m === 'Tab'
-            ? I.name('tab')
-            : m === '1–5'
-              ? I.range('n1', 'n5')
-              : m === 'WASD'
-                ? I.range('up', 'right')
-                : m,
+        own ??
+          (m === '空格' || m === 'Space'
+            ? I.name('act')
+            : m === 'Tab'
+              ? I.name('tab')
+              : m === '1–5'
+                ? I.range('n1', 'n5')
+                : m === 'WASD'
+                  ? I.range('up', 'right')
+                  : m),
       ),
     );
   }
@@ -115,9 +130,6 @@ export class Hud {
     let t = 0;
     this.G.heard('n', s);
     this.line(s, 0);
-    const rg = document.createRange();
-    rg.selectNodeContents(this.subE);
-    this.subR = rg.getBoundingClientRect();
     while (t * sp < s.length) {
       t += this.G.dt;
       if (this.skip()) t = 1e3;
@@ -137,8 +149,17 @@ export class Hud {
     this.saying = false;
   }
   line(s, n) {
-    this.subE.innerHTML = esc(s.slice(0, n)) + '<i>' + esc(s.slice(n)) + '</i>';
-    this.subE.classList.add('on');
+    const e = this.subE;
+    e.innerHTML = esc(s.slice(0, n)) + '<i>' + esc(s.slice(n)) + '</i>';
+    e.classList.add('on');
+    if (this.subR && s === this.subS) return;
+    // a soft dark cloud as large as the words: they can be read on paper and on white bowls as well
+    const rg = document.createRange();
+    rg.selectNodeContents(e);
+    const r = (this.subR = rg.getBoundingClientRect()),
+      q = e.getBoundingClientRect();
+    this.subS = s;
+    e.style.cssText = `--x:${r.left - q.left}px;--y:${r.top - q.top}px;--w:${r.width}px;--h:${r.height}px`;
   }
   off() {
     this.subE.classList.remove('on', 'more');
@@ -153,6 +174,8 @@ export class Hud {
   hint(k, o) {
     const s = k ? this.T(k, o) : '';
     this.hintK = k;
+    this.hintO = o;
+    this.hintT = this.touch;
     if (s)
       this.hintE.innerHTML =
         '<span>' +
@@ -226,7 +249,7 @@ export class Hud {
       },
       zh = this.G.lang === 0 && two < 0,
       sp = zh ? 12 : 27,
-      e = this.bubble(who, c);
+      e = this.bubble(who, c + (o.below ? ' below' : ''));
     this.G.heard(c, s);
     let t = 0,
       n = -1;
@@ -268,6 +291,7 @@ export class Hud {
     const b = {
       el,
       who,
+      ay: /below/.test(c) ? -0.3 : 1.12,
       dead: 0,
       off: () => {
         el.classList.remove('on');
@@ -348,6 +372,7 @@ export class Hud {
     return t;
   }
   update(dt) {
+    if (this.hintK && this.hintT !== this.touch) this.hint(this.hintK, this.hintO);
     const S = this.G.stage,
       P = (e, v, ax, ay, lim) => {
         const q = S.project(typeof v === 'function' ? v() : v),
@@ -359,21 +384,26 @@ export class Hud {
           x = clamp(x, 10, S.w - w - 10);
           if (lim !== 2) y = clamp(y, 8, S.h - h - 60 * this.u);
         }
-        e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+        e.style.translate = `${x.toFixed(1)}px ${y.toFixed(1)}px`;
         return q.on;
       };
     this.tags = this.tags.filter(t => !t.dead);
-    const z = this.subR;
+    // labels that belong to things step back behind what is being said
+    const said = this.tags.some(t => t.soft && t.a > 0.01)
+      ? this.talks.filter(b => !b.dead).map(b => b.el.getBoundingClientRect())
+      : [];
+    if (this.subR) said.push(this.subR);
     for (const t of this.tags) {
       let a = P(t.el, t.pos, t.ax, t.ay, t.lim ? 2 : 0) ? t.a : 0;
-      if (z && a && t.soft) {
+      if (a && t.soft && said.length) {
         const b = t.el.getBoundingClientRect();
-        if (b.top < z.bottom + 6 && b.bottom > z.top - 6 && b.left < z.right + 12 && b.right > z.left - 12) a *= 0.12;
+        if (said.some(z => b.top < z.bottom + 6 && b.bottom > z.top - 6 && b.left < z.right + 12 && b.right > z.left - 12))
+          a *= 0.12;
       }
       t.el.style.opacity = a;
     }
     for (const b of this.talks) {
-      P(b.el, b.who, 0.5, 1.12, true);
+      P(b.el, b.who, 0.5, b.ay, true);
       if (b.dead > 0) {
         b.dead -= dt;
         if (b.dead <= 0) {
@@ -418,7 +448,7 @@ export class Hud {
       a
         .map(
           (v, i) =>
-            `<g data-i="${i}"><circle cx="${X(i)}" cy="${o.blind ? H / 2 : Y(v)}" r="${15 * u}" fill="#2a1a0e" stroke="#ffc65a" stroke-width="${2 * u}"/><text x="${X(i)}" y="${o.blind ? H / 2 : Y(v)}" fill="#ffdf9e">${o.blind ? '' : this.nn(v - 1)}</text></g>`,
+            `<g data-i="${i}"${o.blind ? '' : ` data-n="${v - 1}"`}><circle cx="${X(i)}" cy="${o.blind ? H / 2 : Y(v)}" r="${15 * u}" fill="#2a1a0e" stroke="#ffc65a" stroke-width="${2 * u}"/><text x="${X(i)}" y="${o.blind ? H / 2 : Y(v)}" fill="#ffdf9e">${o.blind ? '' : this.nn(v - 1)}</text></g>`,
         )
         .join('') + '</svg>';
     if (o.again) s += `<button class="hear"><kbd>${esc(this.G.input.name('hear'))}</kbd>${this.T('k_hear')}</button>`;
@@ -479,7 +509,9 @@ export class Hud {
   staffOff() {
     this.staffE.classList.remove('on');
   }
-  lyre(on) {
+  // at: where on the screen, in percent. In chapter nine somebody sits at the left
+  lyre(on, at = 50) {
+    this.lyreE.style.left = at + '%';
     $('#ui').classList.toggle('low', on);
     this.lyreE.classList.toggle('on', on);
     this.lyreE.querySelector('.own').textContent = this.T('sing');

@@ -25,8 +25,8 @@ Later there is no light, and only what you sing shows the way. **Sing first. The
 
 | | |
 |---|---|
-| 1 2 3 4 5 | 五个音 / five notes |
-| 空格 Space | 唱自己的歌，扑腾，一起笑 / sing your own song, flap, laugh along |
+| 1 2 3 4 5，或者点笼条 / or click the bars | 五个音 / five notes |
+| 空格 Space，或者点别的地方 / or click anywhere else | 唱自己的歌，扑腾，一起笑 / sing your own song, flap, laugh along |
 | 方向键 / WASD / 按住鼠标 | 飞 / fly |
 | Tab | 补全 / autocomplete |
 | R | 再听一遍 / hear it again |

@@ -207,7 +207,7 @@ namespace BirdsStillSing
                 l.tag.a = l.a;
             }
 
-            if (canSing && inp.Took("act"))
+            if (canSing && inp.Acted())
                 OnNote(NextOwn());
         }
 
@@ -286,13 +286,13 @@ namespace BirdsStillSing
             {
                 bool last1 = i == N;
                 int k = i / 2 % 4;
-                float x = (last1 ? 4.9f : side[k]) * (i % 2 == 1 ? 1 : -1) * (tall ? 1 : Mathf.Min(1, S.cam.aspect / 1.55f));
+                float x = (last1 ? 3.9f : side[k]) * (i % 2 == 1 ? 1 : -1) * (tall ? 1 : Mathf.Min(1, S.cam.aspect / 1.55f));
                 var o = new Layer { y0 = y0 - i * gap - (last1 ? 3 : 0) };
-                o.tag = ui.AddTag(G.content.Pick(L[i]), () => M.V(x, o.y0 + deep, -1.6f), "lay", 0, .5f, .5f, (last1 ? 38 : big[k]) * (tall ? .76f : 1));
+                o.tag = ui.AddTag(G.content.Pick(L[i]), () => M.V(x, o.y0 + deep, -1.6f), "lay", 0, .5f, .5f, (last1 ? 64 : big[k]) * (tall ? .76f : 1));
                 lay.Add(o);
             }
 
-            float end = -lay[N].y0 + 1.5f, idle = 0;
+            float end = -lay[N].y0 + .55f, idle = 0;
             bool told = false;
             while (deep < end)
             {
@@ -320,12 +320,21 @@ namespace BirdsStillSing
             }
 
             ui.Hint(null);
-            var last = lay[lay.Count - 1];
+            // here the lift stops for a moment
+            var last = lay[N];
             last.a = 1;
-            last.hold = 2.4f;
+            last.hold = 5;
             canSing = false;
             G.free = false;
-            yield return 1.5f;
+            Ease(.7f, k => vy = 3.1f * (1 - k));
+            yield return .5f;
+            au.Play("lift", .6f, .75f);
+            cage.Kick(.04f);
+            bird.LookAt(.7f, .05f);
+            yield return 2.9f;
+            bird.LookAt(0, 0);
+            Ease(1.4f, k => vy = 3.1f * k);
+            yield return 1.6f;
             yield return ui.Say("g6");   // 以前，矿工下井会带一只金丝雀。
             yield return ui.Say("g7");   // 不是为了听它唱歌。
             yield return ui.Say("g8", 2.6f);   // 是为了知道，它什么时候不唱了。

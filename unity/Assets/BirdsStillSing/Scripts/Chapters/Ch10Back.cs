@@ -132,7 +132,7 @@ namespace BirdsStillSing
         {
             Ch1Home.Swing(cloth, t);
             Dawn(day);
-            if (canSing && inp.Took("act"))
+            if (canSing && inp.Acted())
                 OnNote(NextOwn());
             if (up)
             {

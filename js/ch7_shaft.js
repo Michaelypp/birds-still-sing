@@ -286,7 +286,7 @@ export class Shaft extends Chapter {
       if (l.hold < 0) l.a = Math.max(l.min ?? 0, l.a - dt * 0.7);
       l.tag.a = l.a;
     }
-    if (this.canSing && this.inp.took('act')) {
+    if (this.canSing && this.inp.acted()) {
       const s = this.G.save.song || this.G.content.songs.default,
         n = s[this.si++ % s.length] - 1;
       this.onNote(n);
@@ -381,7 +381,7 @@ export class Shaft extends Chapter {
     this.vy = 3.1;
     const y = -this.deep - 5.5;
     L.forEach((l, i) => {
-      const [cx, size] = i === N ? [4.9, 38] : col[(i >> 1) % 4],
+      const [cx, size] = i === N ? [3.9, 64] : col[(i >> 1) % 4],
         x = i % 2 ? cx : -cx,
         y0 = y - i * gap - (i === N ? 3 : 0),
         o = { y0, a: 0, hold: 0 };
@@ -391,7 +391,7 @@ export class Shaft extends Chapter {
       o.tag.el.style.fontSize = `calc(var(--u)*${tall ? size * 0.76 : size})`;
       this.lay.push(o);
     });
-    const end = -this.lay[N].y0 + 1.5;
+    const end = -this.lay[N].y0 + 0.55;
     let told = 0,
       idle = 0;
     while (this.deep < end) {
@@ -412,12 +412,21 @@ export class Shaft extends Chapter {
       yield null;
     }
     ui.hint(null);
-    const last = this.lay[L.length - 1];
+    // here the lift stops for a moment
+    const last = this.lay[N];
     last.a = 1;
-    last.hold = 2.4;
+    last.hold = 5;
     this.canSing = false;
     G.free = false;
-    yield 1.5;
+    this.ease(0.7, k => (this.vy = 3.1 * (1 - k)));
+    yield 0.5;
+    au.play('lift', { v: 0.6, rate: 0.75 });
+    this.cage.kick(0.04);
+    bird.lookAt(0.7, 0.05);
+    yield 2.9;
+    bird.lookAt(0, 0);
+    this.ease(1.4, k => (this.vy = 3.1 * k));
+    yield 1.6;
     yield* ui.say('g6');
     yield* ui.say('g7');
     yield* ui.say('g8', { hold: 2.6 });

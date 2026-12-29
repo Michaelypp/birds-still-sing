@@ -217,7 +217,7 @@ export class Party extends Chapter {
       q.p.position.y = q.y + Math.sin(this.beat * Math.PI + i) * 0.05 * k;
       if (b > 0.97) q.q.hop(0.07);
     });
-    if (this.inp.took('act') && this.G.free) {
+    if (this.G.free && this.inp.acted()) {
       this.wait.push(this.G.num.laughDelay);
       if (!this.spin)
         this.spin = this.ui.tag(
@@ -291,6 +291,10 @@ export class Party extends Chapter {
     if (h.length >= s.length && h.slice(-s.length).join() === s.join()) {
       this.friend = true;
     }
+  }
+  // while a joke is told a tap is a laugh, wherever it lands
+  get plucks() {
+    return super.plucks && !this.telling;
   }
   // while a joke is told the sign says what the key does. When somebody quiet drifts past it says nothing
   state() {

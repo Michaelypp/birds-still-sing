@@ -118,7 +118,7 @@ namespace BirdsStillSing
 
         protected override void Each(float dt, float t)
         {
-            if (canSing && inp.Took("act"))
+            if (canSing && inp.Acted())
                 OnNote(NextOwn());
             p.x = M.Damp(p.x, pT.x, 1.1f, dt);
             p.y = M.Damp(p.y, pT.y + M.Sin(t * 1.3f) * .16f, 2.0f, dt);
@@ -186,7 +186,7 @@ namespace BirdsStillSing
             Func<Vector3> mp = () => Stage.W(phone.root, 0, 4.25f, 0), bp = () => Stage.W(bird.root, .1f, 1.05f, 0);
             Func<string, IEnumerator> says = k => ui.Talk(mp, k, "mum", () => mum.Sing(2, .12f));
             yield return 1.6f;
-            ui.Lyre(true);
+            ui.Lyre(true, .57f);
             ui.Hint("e1", true);   // 空格 / 1–5：唱
             canSing = true;
             G.free = true;
@@ -283,7 +283,7 @@ namespace BirdsStillSing
             yield return 2.4f;
             canSing = true;
             G.free = true;
-            ui.Lyre(true);
+            ui.Lyre(true, .57f);
             join = 9;
             ui.Hint("e1", true);   // 空格 / 1–5：唱
             c = count;

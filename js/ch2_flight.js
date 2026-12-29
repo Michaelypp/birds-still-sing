@@ -136,7 +136,7 @@ export class Flight extends Chapter {
       }
       g.root.position.set(x, y, z);
     }
-    if (this.canFlap && this.inp.took('act')) {
+    if (this.canFlap && this.inp.acted()) {
       this.flaps++;
       const b = this.bird;
       b.flap(1.3);

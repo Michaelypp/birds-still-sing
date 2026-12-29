@@ -68,6 +68,11 @@ namespace BirdsStillSing
         public float waited;
         public bool over;
 
+        /// <summary>May the pointer pluck the bars? Not while the game waits for one key: then every click is that key.</summary>
+        public virtual bool Plucks => canSing && !waiting;
+        /// <summary>The keys 1 to 5 stand under the bars.</summary>
+        public bool Numbered => nums.Count > 0;
+
         /// <summary>A note at the wrong moment: the beak opens and nothing comes out.</summary>
         public void Mute(int i)
         {
@@ -186,6 +191,17 @@ namespace BirdsStillSing
                 }
         }
 
+        /// <summary>Time to look at something with n letters. A key or a click hurries it.</summary>
+        protected IEnumerator Read(int n)
+        {
+            float wait = ui.Stay(G.content.lang == 0 ? .9f + n * .12f : 1f + n * .05f, true), t = 0;
+            while (t < wait && !ui.Skip())
+            {
+                t += G.dt;
+                yield return null;
+            }
+        }
+
         /// <summary>Waits for the key; the hint says what for.</summary>
         protected IEnumerator Press(string key)
         {
@@ -237,7 +253,8 @@ namespace BirdsStillSing
             public int o, stopAt;
             public bool rit, help, demo = true;
             public Action<int> on;
-            public Action good;
+            /// <summary>Called with every right note (0-4).</summary>
+            public Action<int> good;
         }
 
         /// <summary>A teacher sings the phrase (notes 1-5).</summary>
@@ -307,7 +324,7 @@ namespace BirdsStillSing
                     ui.Lit(k);
                     k++;
                     bad = 0;
-                    o.good?.Invoke();
+                    o.good?.Invoke(x);
                     if (o.stopAt > 0 && k >= o.stopAt)
                     {
                         Point(-1);

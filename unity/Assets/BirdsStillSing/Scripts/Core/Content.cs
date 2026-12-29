@@ -39,6 +39,12 @@ namespace BirdsStillSing
             return t.TryGetValue(key, out object v) ? Pick(v) : key;
         }
 
+        /// <summary>The same for somebody who plays with a finger: a few lines are said in another way.</summary>
+        public string Touch(string key)
+        {
+            return d.TryGetValue("touch", out object o) && ((Dictionary<string, object>)o).TryGetValue(key, out object v) ? Pick(v) : T(key);
+        }
+
         public string T(string key, string name, object value)
         {
             return T(key).Replace("{" + name + "}", value.ToString());
@@ -138,6 +144,10 @@ namespace BirdsStillSing
             foreach (var k in (Dictionary<string, object>)d["text"])
                 if (!k.Key.StartsWith("//"))
                     want(pair(k.Value), "text / " + k.Key + ": 要写成 [\"中文\", \"English\"]");
+            if (d.TryGetValue("touch", out object fingers))
+                foreach (var k in (Dictionary<string, object>)fingers)
+                    if (!k.Key.StartsWith("//"))
+                        want(pair(k.Value), "touch / " + k.Key + ": 要写成 [\"中文\", \"English\"]");
             foreach (var k in (Dictionary<string, object>)d["songs"])
                 if (!k.Key.StartsWith("//"))
                 {

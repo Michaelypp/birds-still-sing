@@ -233,12 +233,13 @@ export class Mine extends Chapter {
     for (let i = 0; i < 5; i++) g.ring(0.26, 0.05, 24, 6, '#8fa3aa', at(32.96, 2.0 - i * 0.0, -2.2 + i * 0.75, 0, 0, Math.PI / 2));
     for (let k = 0; k < 4; k++) g.box(0.1, 0.3, 5, '#5f6f77', at(32.95, -2.6 + k * 0.42, -0.8), 0.02);
     const sb = new Geo();
-    for (const [x, y] of [
-      [8, 3.0],
-      [21.0, -2.35],
+    for (const [x, y, w] of [
+      [8, 3.0, 5.6],
+      [21.0, -2.35, 4.4],
+      [29.9, 2.2, 5.6],
     ]) {
-      sb.box(x < 20 ? 5.6 : 4.4, 0.95, 0.12, '#142024', at(x, y, -1.6), 0.04);
-      if (x < 20)
+      sb.box(w, 0.95, 0.12, '#142024', at(x, y, -1.6), 0.04);
+      if (y > 0)
         for (const s of [-1, 1])
           g.tube(
             [
@@ -285,7 +286,7 @@ export class Mine extends Chapter {
       this.carts.push({ n, pr, v: 2.4 });
     }
     this.tag1 = this.ui.tag(this.ui.T('w1'), V(8, 3.0, -1.5), 'sign');
-    this.tag3 = this.ui.tag(this.ui.T('w3'), V(31.6, 3.5, -0.8), 'sign');
+    this.tag3 = this.ui.tag(this.ui.T('w3'), V(29.9, 2.2, -1.5), 'sign');
     this.tag4 = this.ui.tag(this.ui.T('w4') + ' ↓', V(21.0, -2.35, -1.5), 'sign');
     // sleepers
     const L = (x, y, t, o) => {
@@ -351,7 +352,7 @@ export class Mine extends Chapter {
     this.par.pow = this.par.powT = 0;
     this.parP = this.par.root.position;
     this.p1 = 0;
-    this.p1tag = this.ui.tag(this.ui.L(this.G.content.relics[5]), V(70.6, py + 2.35, 0), 'lt', { a: 0 });
+    this.p1tag = this.ui.tag(this.ui.L(this.G.content.relics[5]), V(70.6, py + 3.0, 0), 'lt', { a: 0 });
     this.line = mesh(
       R,
       new Geo().tube(
@@ -824,17 +825,34 @@ export class Mine extends Chapter {
       else S.light(i, 0, 0, 0, 1, '#000000', 0);
     }
     // camera
-    const big = ss(112, 118, p.x) * (1 - ss(146, 152, p.x)),
+    const old = ss(53, 60, p.x) * (1 - ss(78, 86, p.x)), // the hall with the old things, and the one with the birds
+      big = ss(112, 118, p.x) * (1 - ss(146, 152, p.x)),
       far = ss(150, 158, p.x),
-      cz = 15 + big * 4.5 + far * 5;
+      cz = 15 + old * 3.5 + big * 4.5 + far * 5;
     if (this.on) {
       let up = 0,
         dn = 0;
       while (up < 8 && this.cave.d(p.x, p.y + up) < 0) up += 0.8;
       while (dn < 8 && this.cave.d(p.x, p.y - dn) < 0) dn += 0.8;
-      const by = clamp((up - dn) * 0.38, -2.6, 2.9) - 0.35;
-      S.pos.set(p.x + v.x * 0.22 + 1.0 + far * 3, p.y + by + 0.5, cz);
-      S.look.set(p.x + v.x * 0.26 + 0.8 + far * 3, p.y + by, 0);
+      // it leans towards whoever there is to meet, and keeps you above the strings at the bottom of the screen
+      let lx = 0,
+        ly = 0,
+        lk = 0;
+      const lean = (x, y, k, r) => {
+        const w = k * ss(r, r * 0.55, Math.hypot(x - p.x, y - p.y));
+        if (w > lk) {
+          lk = w;
+          lx = (x - p.x) * w;
+          ly = (y - p.y) * w;
+        }
+      };
+      if (this.p1 < 2) lean(this.p1x, this.parP.y + 0.8, this.p1 ? 0.52 : 0.45, 21);
+      for (const o of [this.first, this.gasB]) if (!o.on) lean(o.x, o.y, 0.3, 12);
+      const wide = cz * Math.tan((S.cam.fov * Math.PI) / 360) * S.cam.aspect * 0.5,
+        x = p.x + clamp(lx, -wide, wide) + far * 3,
+        y = p.y + clamp((up - dn) * 0.38 - 0.35 + ly, cz * -0.24 - (this.p1 < 2 ? old * 1.3 : 0), 0.7) + v.y * 0.24;
+      S.pos.set(x + v.x * 0.22 + 1.0, y + 0.5, cz);
+      S.look.set(x + v.x * 0.26 + 0.8, y, 0);
       S.ease = 3.2;
     }
     // dust in the draught shows the way
@@ -879,8 +897,7 @@ export class Mine extends Chapter {
     }
     if (this.p1 === 0) this.p1tag.a = damp(this.p1tag.a, ss(8, 5, Math.hypot(this.p1x - p.x, this.parP.y - p.y)), 5, dt);
     else this.p1tag.a = damp(this.p1tag.a, 0, 5, dt);
-    const lk = this.lightK();
-    this.tag1.a = this.tag3.a = this.tag4.a = lk;
+    this.tag1.a = this.tag3.a = this.tag4.a = clamp(ss(42, 35, p.x) * ss(-7.5, -3.5, p.y));
     // the old machine is not quite off: now and then its eye flickers
     if (this.on && this.p1 === 0 && (this.blinkT -= dt) <= 0) {
       this.blinkT = 2.8;
@@ -912,7 +929,7 @@ export class Mine extends Chapter {
           o.glim = 0.6;
         }
       }
-    if (this.queue.length && !this.speaking) {
+    if (this.queue.length && this.still()) {
       const [o, s] = this.queue.shift();
       this.speaking = true;
       const me = this;
@@ -927,6 +944,10 @@ export class Mine extends Chapter {
   // wait until the bird is close to a place
   *until(f) {
     while (!f()) yield null;
+  }
+  // nobody is talking right now
+  still() {
+    return !this.speaking && !this.ui.talks.some(b => !b.dead);
   }
   // somebody has a phrase and you sing it back, in your own time. It is sung again when you are stuck or ask for it
   *echo(a, o) {
@@ -1048,15 +1069,22 @@ export class Mine extends Chapter {
     const sung = this.sungN;
     yield* this.until(() => this.sungN > sung + 3 || p.x > 33);
     if (ui.hintK === 'w8') ui.hint(null);
-    yield* this.until(() => p.x > 61 || (this.seen ?? 0) >= 3);
+    const off = () => Math.hypot(this.p1x - p.x, this.parP.y - p.y);
+    yield* this.until(() => (this.seen ?? 0) >= 2 || off() < 9);
     yield* ui.say('w12');
-    // one point zero
-    yield* this.until(() => !this.echoing && Math.hypot(this.p1x - p.x, this.parP.y - p.y) < 7);
+    // one point zero. It waits for you: whoever flies past hears the next line when he is back
+    yield* this.until(() => !this.echoing && off() < 7.5);
     this.p1 = 1;
     par.powT = 0.55;
     par.flick = 0.35;
-    const ph = () => par.root.localToWorld(V(0, 0.95, 0)),
-      ps = (k, o) => ui.talk(ph, k, 'm', { noskip: true, on: () => par.talk(), ...o });
+    const me = this,
+      ph = () => par.root.localToWorld(V(0, 0.95, 0)),
+      foot = () => par.root.localToWorld(V(0, -0.1, 0)),
+      ps = function* (k) {
+        const mate = me.p1 >= 2;
+        yield* me.until(() => me.still() && (mate || off() < 10));
+        yield* ui.talk(mate ? foot : ph, k, 'm', { noskip: true, below: mate, on: () => par.talk() });
+      };
     yield 0.5;
     yield* ps('w13');
     par.tiltT = 0.1;
@@ -1067,14 +1095,14 @@ export class Mine extends Chapter {
     yield* ps('w16');
     let ok = false;
     while (!ok) {
-      yield* this.until(() => Math.hypot(this.p1x - p.x, this.parP.y - p.y) < 8);
+      yield* this.until(() => off() < 10);
       ok = yield* this.echo(so.week1, {
         sing: i => {
           par.sing(i);
           au.note('toy', i, { v: 0.9 });
           this.fx.pulse(ph(), MINT, 0.8, 7, 7, 0.4);
         },
-        leave: () => Math.hypot(this.p1x - p.x, this.parP.y - p.y) > 13,
+        leave: () => off() > 14,
       });
     }
     par.flick = 0;
@@ -1105,6 +1133,7 @@ export class Mine extends Chapter {
     // the edge of what is known
     yield* this.until(() => p.x > 148.5);
     const E = this.edge;
+    yield* this.until(() => this.still());
     yield* ui.talk(() => E.root.localToWorld(V(0, 0.55, 0)), 'w21', 'm', { noskip: true, on: () => E.talk() });
     yield* ui.say('w22');
     yield* ps('w23');

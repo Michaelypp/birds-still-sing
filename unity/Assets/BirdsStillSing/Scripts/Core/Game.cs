@@ -231,7 +231,7 @@ namespace BirdsStillSing
             fx = new Fx(stage, transform);
             sound = new Sound(voices);
             sound.Volume(save.volume);
-            input = new GameInput();
+            input = new GameInput { touch = Application.isMobilePlatform };
             input.Restore(save.keys);
             hud = new Hud(this, transform);
             hud.Resize(stage.w, stage.h);
@@ -437,18 +437,18 @@ namespace BirdsStillSing
             stage.Draw(time);
         }
 
-        /// <summary>The five front bars of the cage can be plucked with the pointer.</summary>
+        /// <summary>The five front bars of the cage can be plucked with the pointer, and so can the numbers under them while the bars are still missing.</summary>
         bool Strum(bool drag)
         {
             var c = chapter?.cage;
-            if (c == null || !(chapter.canSing || chapter.isTitle))
+            if (c == null || !(chapter.Plucks || chapter.isTitle))
                 return false;
             int b = -1;
             float bd = 1e9f;
             Vector2 q = input.pointer;
             for (int i = 0; i < 5; i++)
             {
-                if (!c.strings[i].n.gameObject.activeSelf)
+                if (!c.strings[i].n.gameObject.activeSelf && !chapter.Numbered)
                     continue;
                 Vector3 lo = stage.Project(c.At(i, 0)), hi = stage.Project(c.At(i, 2.35f));
                 if (q.y < hi.y - 40 || q.y > lo.y + 60)

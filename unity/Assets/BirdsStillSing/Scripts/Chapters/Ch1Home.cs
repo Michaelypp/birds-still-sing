@@ -204,6 +204,21 @@ namespace BirdsStillSing
             bird.Hop(.05f);
         }
 
+        // a small tag beside the bar with number i: what they gave for it
+        Hud.Tag Price(int i)
+        {
+            for (int n = 0; n < 5; n++)
+            {
+                var b = G.content.Bar(n);
+                if ((int)(double)b["s"] - 1 != i)
+                    continue;
+                int d = i - 2;
+                return ui.AddTag(G.content.Pick(b["t"]), () => cage.At(i, 1.6f - Mathf.Abs(d) * .42f), "price", 1, .5f - (d == 0 ? 0 : Mathf.Sign(d)) * .58f);
+            }
+
+            return null;
+        }
+
         public override IEnumerator Run()
         {
             yield return .6f;
@@ -252,26 +267,30 @@ namespace BirdsStillSing
                 Drop(i);
                 yield return .55f;
                 int s = i;
-                var tag = ui.AddTag(G.content.Pick(b["t"]) + "\n" + G.content.Pick(b["q"]), () => cage.At(s, 2.72f), "price", 1, .5f, 1);
-                bird.yawT = i > 2 ? -.35f : -1.35f;
+                // one thing after the other: what they are making, and what it cost them
                 if (n == 0)
-                {
-                    yield return .8f;
                     yield return ui.Say("h4");   // 他们开始给我做一样东西。
-                }
-                else
-                    yield return n == 4 ? 2.4f : 1.75f;
+                string what = G.content.Pick(b["t"]), said = G.content.Pick(b["q"]);
+                var tag = ui.AddTag(what + "\n" + said, () => cage.At(s, 2.72f), "price", 1, .5f, 1);
+                bird.yawT = i > 2 ? -.35f : -1.35f;
+                yield return Read(what.Length + said.Length);
+                if (n == 4)
+                    yield return .5f;
                 tag.Off();
                 bird.yawT = -.85f;
             }
 
             bird.LookAt(.9f, .15f);
             yield return ui.Say("h5");   // 妈妈说：连起来唱一遍。
-            yield return Learn(G.content.Song("home"), new Lesson { voice = "mum", pan = .5f, on = i => MumRing(), gap = .5f, rit = true, help = true });
-            yield return .5f;
+            // sung in one go, every note brings back what it was made of
+            var paid = new List<Hud.Tag>();
+            yield return Learn(G.content.Song("home"), new Lesson { voice = "mum", pan = .5f, on = i => MumRing(), gap = .5f, rit = true, help = true, good = i => paid.Add(Price(i)) });
+            yield return 1.6f;
             ui.StaffOff();
             Numbers(false);
             au.All(.25f);
+            foreach (var q in paid)
+                q?.Off();
             yield return Close();
             yield return .9f;
             S.To(.4f, 2.2f, 8.6f, .15f, 1.72f, 0, 30, .8f);

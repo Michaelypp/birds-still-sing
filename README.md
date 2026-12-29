@@ -2,11 +2,11 @@
 
 **A canary goes abroad to study, in the best cage the family could afford.**
 
-[**Play it in your browser**](https://michaelypp.github.io/birds-still-sing/). About fifteen minutes, in English or Chinese, nothing to install. Best with headphones. [Trailer](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4) (93 s). [中文说明](README.zh.md)
+[**Play it in your browser**](https://michaelypp.github.io/birds-still-sing/). About fifteen minutes, in English or Chinese, on a computer or a phone, nothing to install. Best with headphones. [Trailer](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4) (93 s). [中文说明](README.zh.md)
 
 [![A golden cage in the dark with a canary in it, and the title: The Birds Still Sing](docs/media/cover.jpg)](https://michaelypp.github.io/birds-still-sing/)
 
-The five front bars of the cage are five notes. Press 1–5, or pluck them with the mouse. That is all there is to learn, and it is how you do everything: sing your mom's tune back to her, hand in your homework, laugh along with jokes you didn't get, send three hundred applications.
+The five front bars of the cage are five notes. Press 1–5, or pluck them with the mouse or a finger. That is all there is to learn, and it is how you do everything: sing your mom's tune back to her, hand in your homework, laugh along with jokes you didn't get, send three hundred applications.
 
 Then the lights go out, and the five notes are all you have left to see by. **Sing first. Then you see.**
 
@@ -34,12 +34,14 @@ Only got two minutes? Go straight to [the phone call home](https://michaelypp.gi
 | | |
 | --- | --- |
 | 1 2 3 4 5, or the mouse on the bars | five notes |
-| Space | sing your own song, flap, laugh along |
+| Space, or a click anywhere else | sing your own song, flap, laugh along |
 | Arrows, WASD, or hold the mouse | fly |
 | Tab | autocomplete |
 | R | hear it again |
 | F (hold) | speed up, in chapters you have finished |
 | Esc | pause, all lines so far, settings |
+
+On a phone a finger does all of it: tap the bars to sing, tap anywhere for Space, hold to fly. It is better sideways.
 
 Text size, how long lines stay, hints, sounds shown as numbers, and every key can be set. Nothing can be lost.
 
@@ -55,11 +57,12 @@ Every sentence in both languages, every melody and every number that sets the di
 python3 -m http.server             # play it at localhost:8000
 python3 tools/web.py               # words changed in the Unity project? This brings them into the browser version
 node tools/play.mjs                # a test player goes through all ten chapters, in both languages
+node tools/play.mjs --touch        # the same on a phone, with nothing but a finger
 node tools/play.mjs --random 10    # ten players who press anything
 node tools/film/film.mjs           # the game films its own trailer
 ```
 
-The last three need Chrome and `npm i puppeteer-core`, and the trailer also needs ffmpeg.
+The last four need Chrome and `npm i puppeteer-core`, and the trailer also needs ffmpeg.
 
 ## How it is made
 

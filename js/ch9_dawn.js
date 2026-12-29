@@ -114,7 +114,7 @@ export class Dawn extends Chapter {
     const { S, G, inp: I } = this,
       p = this.p,
       b = this.bird;
-    if (this.canSing && I.took('act')) {
+    if (this.canSing && I.acted()) {
       const s = G.save.song || G.content.songs.default;
       this.onNote(s[this.si++ % s.length] - 1);
     }
@@ -173,7 +173,7 @@ export class Dawn extends Chapter {
       mum = this.phone.mum,
       says = (k, o) => ui.talk(mp, k, 'mum', { on: () => mum.sing(2, 0.12), ...o });
     yield 1.6;
-    ui.lyre(true);
+    ui.lyre(true, 57);
     ui.hint('e1', { beat: 1 });
     this.canSing = true;
     G.free = true;
@@ -263,7 +263,7 @@ export class Dawn extends Chapter {
     yield 2.4;
     this.canSing = true;
     G.free = true;
-    ui.lyre(true);
+    ui.lyre(true, 57);
     this.join = 9;
     ui.hint('e1', { beat: 1 });
     c = this.count;

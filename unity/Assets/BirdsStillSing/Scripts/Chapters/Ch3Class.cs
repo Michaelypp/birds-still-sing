@@ -357,7 +357,7 @@ namespace BirdsStillSing
             yield return ps("c5");   // 好像不太对。
             yield return ps("c6");   // 你可以再唱一遍给我听吗？
             par.tiltT = .2f;
-            yield return Learn(w1, new Lesson { demo = false, help = true, good = () =>
+            yield return Learn(w1, new Lesson { demo = false, help = true, good = x =>
             {
                 par.Talk();
                 par.tiltT = -par.tiltT;

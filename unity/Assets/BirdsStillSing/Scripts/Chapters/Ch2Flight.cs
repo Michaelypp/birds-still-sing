@@ -124,7 +124,7 @@ namespace BirdsStillSing
                 geese[k].root.localPosition = M.V(x, y, z);
             }
 
-            if (canFlap && inp.Took("act"))
+            if (canFlap && inp.Acted())
             {
                 flaps++;
                 bird.Flap(1.3f);

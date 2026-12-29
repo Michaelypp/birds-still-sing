@@ -237,7 +237,7 @@ export class Back extends Chapter {
       n.rotation.x = Math.sin(t * 0.7 + i) * 0.05;
     });
     this.dawn(this.day);
-    if (this.canSing && I.took('act')) {
+    if (this.canSing && I.acted()) {
       const s = this.G.save.song || this.G.content.songs.default;
       this.onNote(s[this.si++ % s.length] - 1);
     }
@@ -513,7 +513,7 @@ export class Back extends Chapter {
         .split(/(?<=[，。,.])\s*/)
         .filter(Boolean)
         .map(q => `<span>${q}</span>`)
-        .join(' ');
+        .join(G.lang ? ' ' : '');
     yield* this.big(`<p>${parts(T('y12'))}</p><p>${parts(T('y13'))}</p>`, 8.5, 'home');
     yield* this.big(`<h1 class="${G.lang ? 'en' : ''}">${T('title')}</h1>`, 4.2, 'home');
     const P = ui.add(

@@ -21,7 +21,8 @@ namespace BirdsStillSing
             public CanvasGroup g;
             public Color back;
             public float dead, a;
-            public bool gone;
+            /// <summary>below: it hangs under the one who speaks.</summary>
+            public bool gone, below;
             public void Off()
             {
                 if (dead <= 0)
@@ -66,6 +67,8 @@ namespace BirdsStillSing
         public readonly RectTransform root;
         RectTransform tagsR, extraR, marksR, staffR, lyreR, stateR, menuR, topR, wipeR, cardR;
         Text sub;
+        CanvasGroup subBack;
+        Image subCloud;
         RectTransform hintR;
         string hintNow = "";
         float subA, hintA, staffA;
@@ -78,7 +81,7 @@ namespace BirdsStillSing
         readonly List<Tag> tags = new List<Tag>();
         readonly List<Bubble> talks = new List<Bubble>();
         readonly List<Click> clicks = new List<Click>();
-        Sprite round, disc, ringS, ringO, softS, cloudS, glowS, fallS;
+        Sprite round, disc, ringS, ringO, softS, cloudS, puffS, glowS, fallS;
         readonly Image[] bars = new Image[9];
         float wipeT = 0;
         bool wipeOn;
@@ -122,6 +125,10 @@ namespace BirdsStillSing
             marksR = Full("marks");
             staffR = Box(root, "staff");
             lyreR = Full("strings");
+            subCloud = Img(root, cloudS, Veil(.090f, .051f, .027f, .52f), 46);
+            subCloud.name = "behind the narrator";
+            subBack = subCloud.gameObject.AddComponent<CanvasGroup>();
+            subBack.alpha = 0;
             sub = Txt(root, "", kai, 30, Paper, TextAnchor.LowerCenter, true);
             sub.name = "narrator";
             hintR = Box(root, "hint");
@@ -214,6 +221,7 @@ namespace BirdsStillSing
             fallS = Sprite.Create(f, new Rect(0, 0, 4, N), new Vector2(.5f, .5f), 100);
             ringO = Sprite.Create(o, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100);
             cloudS = Sprite.Create(d, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(31, 31, 31, 31));
+            puffS = Sprite.Create(d, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100);
             glowS = Sprite.Create(e, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100);
             softS = Sprite.Create(c, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100);
             round = Sprite.Create(a, new Rect(0, 0, N, N), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, new Vector4(31, 31, 31, 31));
@@ -457,9 +465,10 @@ namespace BirdsStillSing
 
         public void Resize(float w, float h)
         {
-            u = w < h ? M.Clamp(Mathf.Min(w / 640, h / 1000), .5f, 3f) : M.Clamp(Mathf.Min(w / 1280, h / 720), .5f, 4f);
+            u = w < h ? M.Clamp(Mathf.Min(w / 640, h / 1000), .5f, 3f) : M.Clamp(Mathf.Min(w / 1280, h / 720), .64f, 4f);
             cap = 1 + .25f * G.save.cap;
             sub.fontSize = Mathf.RoundToInt(30 * u * cap);
+            subCloud.pixelsPerUnitMultiplier = 31f / (46 * u);
             hintNow = stateNow = "";
             if (lyreOn)
                 Lyre(true);
@@ -467,7 +476,7 @@ namespace BirdsStillSing
 
         public string T(string k)
         {
-            return G.content.T(k);
+            return G.input.touch ? G.content.Touch(k) : G.content.T(k);
         }
 
         /// <summary>What stands on the key of an action, and of a note 0-4.</summary>
@@ -561,12 +570,18 @@ namespace BirdsStillSing
             foreach (string k in Keys)
                 if (s.Contains(k))
                     s = s.Replace(k, Cap(k));
-            return s;
+            return s.Replace("[", "").Replace("]", "");
         }
+
+        bool hintTouch, hintShut;
+        string hintD;
 
         /// <summary>beat: the key moves. shut: the hint can be closed. d: a text for {d}.</summary>
         public void Hint(string key, bool beat = false, bool shut = false, string d = null)
         {
+            hintTouch = G.input.touch;
+            hintShut = shut;
+            hintD = d;
             string s = key == null ? null : T(key);
             if (d != null)
                 s = s.Replace("{d}", T(d));
@@ -602,13 +617,22 @@ namespace BirdsStillSing
             ;
             while (i < s.Length)
             {
-                string k = null;
-                foreach (var q in Keys)
-                    if (string.CompareOrdinal(s, i, q, 0, q.Length) == 0)
-                    {
-                        k = q;
-                        break;
-                    }
+                string k = null, face = null;
+                int close = s[i] == '[' ? s.IndexOf(']', i) : -1;
+                // what stands in [ ] looks like a key as well
+                if (close > 0)
+                {
+                    k = s.Substring(i, close + 1 - i);
+                    face = k.Substring(1, k.Length - 2);
+                }
+                else
+                    foreach (var q in Keys)
+                        if (string.CompareOrdinal(s, i, q, 0, q.Length) == 0)
+                        {
+                            k = q;
+                            face = Cap(q);
+                            break;
+                        }
 
                 if (k == null)
                 {
@@ -619,7 +643,7 @@ namespace BirdsStillSing
                 flush();
                 var cap1 = Plate(hintR, Gold, 7 * cap);
                 cap1.name = "key";
-                var t = Txt(cap1.transform, Cap(k), hei, 17 * cap, Ink, TextAnchor.MiddleCenter, false, false);
+                var t = Txt(cap1.transform, face, hei, 17 * cap, Ink, TextAnchor.MiddleCenter, false, false);
                 Vector2 f = Fit(t);
                 Put(cap1.rectTransform, x + 5 * v, 7 * v, f.x + 20 * v, 30 * v);
                 Put(t.rectTransform, 0, 0, f.x + 20 * v, 29 * v);
@@ -670,7 +694,7 @@ namespace BirdsStillSing
                 return;
             string s = string.IsNullOrEmpty(key) ? "" : Named(T(key));
             if (s.Length > 0 && fast)
-                s += " · " + (Application.isMobilePlatform ? T("s_hold") : T("s_fast").Replace("{k}", KeyName("fast")));   // 按住这里快进 / 按住 {k} 快进
+                s += " · " + (G.input.touch ? T("s_hold") : T("s_fast").Replace("{k}", KeyName("fast")));   // 按住这里快进 / 按住 {k} 快进
             stateGo = key != "s_play" && key != "s_send" && key != "s_hear";
             stateOn = s.Length > 0;
             if (!stateOn || s == stateNow)
@@ -791,7 +815,7 @@ namespace BirdsStillSing
         /// The words hang over somebody's head. c: b bird, m machine, mum, mask (half understood). rate: how high the voice is.
         /// A text of two lines is what was said, and small below it what that means.
         /// </summary>
-        public IEnumerator Talk(Func<Vector3> who, string key, string c = "b", Action on = null, float hold = -1, bool raw = false, bool keep = false, bool noskip = false, float rate = 1)
+        public IEnumerator Talk(Func<Vector3> who, string key, string c = "b", Action on = null, float hold = -1, bool raw = false, bool keep = false, bool noskip = false, float rate = 1, bool below = false)
         {
             string s = raw ? key : T(key), z = null;
             G.Heard(c == "mum" ? 'u' : c[0], s);
@@ -799,6 +823,7 @@ namespace BirdsStillSing
             bool zh = G.content.lang == 0 && cut < 0;
             float sp = zh ? 12 : 27, t = 0;
             Bubble b = NewBubble(who, c);
+            b.below = below;
             if (hold < 0)
                 hold = zh ? .9f + s.Length * .10f : 1f + s.Length * .040f;
             if (!keep)
@@ -909,7 +934,7 @@ namespace BirdsStillSing
                 else if (q.name == "tail")
                 {
                     r.sizeDelta = new Vector2(19, 19) * u;
-                    r.anchoredPosition = new Vector2(f.x / 2 + px, -(f.y + py * 2 - 2 * u));
+                    r.anchoredPosition = new Vector2(f.x / 2 + px, b.below ? -2 * u : -(f.y + py * 2 - 2 * u));
                 }
             }
 
@@ -1144,10 +1169,17 @@ namespace BirdsStillSing
             else
             {
                 bool lay = c == "lay", pop = c == "pop", sign = c == "sign";
-                t.text = Txt(r, s, lay || pop ? song : sign ? hei : kai, lay ? size : pop ? 30 : sign ? 19 : 21, sign ? M.Ui("#d9fff6") : pop ? M.Ui("#e5482d") : M.Ui("#ffd48a"), TextAnchor.UpperLeft, false, !pop);
+                t.text = Txt(r, s, lay || pop ? song : sign ? hei : kai, lay ? size : pop ? 30 : sign ? 19 : 22, sign ? M.Ui("#d9fff6") : pop ? M.Ui("#e5482d") : lay ? M.Ui("#ffd48a") : M.Ui("#ffe2ad"), TextAnchor.UpperLeft, false, !pop);
                 f = Fit(t.text);
                 W = f.x;
                 H = f.y;
+                if (c == "lt")
+                {
+                    var back = Img(r, cloudS, Veil(.070f, .040f, .016f, .74f), 22 * u);
+                    back.transform.SetAsFirstSibling();
+                    Put(back.rectTransform, -20 * u, -12 * u, W + 40 * u, H + 24 * u);
+                }
+
                 Put(t.text.rectTransform, 0, 0, W, H);
             }
 
@@ -1170,6 +1202,16 @@ namespace BirdsStillSing
             var o = sub.GetComponent<Outline>();
             o.effectColor = Veil(.62f * subA);
             Put(sub.rectTransform, W * .08f, H * (lyreOn ? .55f : .725f), W * .84f, H * .21f);
+            // a soft dark cloud as large as the words: they can be read on paper and on white bowls as well
+            subBack.alpha = subA;
+            if (subA > 0)
+            {
+                float sw = Mathf.Min(W * .84f, sub.preferredWidth), sh = sub.preferredHeight, m = 40 * u;
+                Put(subCloud.rectTransform, (W - sw) / 2 - m, H * (lyreOn ? .76f : .935f) - sh - m * .62f, sw + m * 2, sh + m * 1.24f);
+            }
+
+            if (HintKey != null && hintTouch != G.input.touch)
+                Hint(HintKey, hintBeat, hintShut, hintD);
             hintA = Mathf.MoveTowards(hintA, hintOn ? 1 : 0, dt * 3.5f);
             var hg = hintR.GetComponent<CanvasGroup>();
             if (!hg)
@@ -1233,7 +1275,7 @@ namespace BirdsStillSing
                 }
 
                 bool on = Place(q.box, q.pos(), q.ax, q.ay, q.keepIn, false);
-                q.g.alpha = on ? q.a * (q.soft && subA > 0 && UnderLine(q.box) ? 1 - .88f * subA : 1) : 0;
+                q.g.alpha = on ? q.a * (q.soft ? 1 - .88f * Covered(q.box) : 1) : 0;
                 q.box.localEulerAngles = new Vector3(0, 0, q.turn);
             }
 
@@ -1246,7 +1288,7 @@ namespace BirdsStillSing
                     continue;
                 }
 
-                Place(b.box, b.who(), .5f, 1.12f, true, true);
+                Place(b.box, b.who(), .5f, b.below ? -.3f : 1.12f, true, true);
                 b.a = Mathf.MoveTowards(b.a, b.dead > 0 ? 0 : 1, dt * 5);
                 b.g.alpha = b.a;
                 if (b.dead > 0)
@@ -1302,7 +1344,22 @@ namespace BirdsStillSing
             cg.alpha = cardA;
         }
 
-        /// <summary>A label that stands where the narrator's line is written steps back.</summary>
+        /// <summary>A label that stands where somebody's words are steps back. 0 to 1: how much.</summary>
+        float Covered(RectTransform r)
+        {
+            float k = subA > 0 && UnderLine(r) ? subA : 0;
+            foreach (var b in talks)
+            {
+                if (!b.box)
+                    continue;
+                Vector2 p = r.anchoredPosition, q = b.box.anchoredPosition;
+                if (p.x < q.x + b.box.sizeDelta.x + 12 * u && p.x + r.sizeDelta.x > q.x - 12 * u && -p.y < -q.y + b.box.sizeDelta.y + 6 * u && -p.y + r.sizeDelta.y > -q.y - 6 * u)
+                    k = Mathf.Max(k, b.a);
+            }
+
+            return k;
+        }
+
         bool UnderLine(RectTransform r)
         {
             var z = sub.rectTransform;
@@ -1392,6 +1449,10 @@ namespace BirdsStillSing
                 var t = Txt(staffR, blind ? "" : KeyOf(a[i] - 1), hei, 16, DotText, TextAnchor.MiddleCenter, false, false);
                 Put(t.rectTransform, x - r, y - r, r * 2, r * 2);
                 dots.Add(new Dot { img = m, n = t, col = DotOff });
+                // the numbers of the phrase can be clicked as well
+                int sung = a[i] - 1;
+                if (!blind)
+                    OnClick(m.rectTransform, () => G.input.Note(sung));
             }
 
             if (again)
@@ -1478,14 +1539,21 @@ namespace BirdsStillSing
         readonly float[] twang = new float[5], sx = new float[5];
         int nextNote = -1;
 
-        public void Lyre(bool on)
+        float lyreAt = .5f;
+
+        /// <summary>at: where on the screen, 0 to 1. In chapter nine somebody sits at the left.</summary>
+        public void Lyre(bool on, float at = -1)
         {
             lyreOn = on;
+            if (at > 0)
+                lyreAt = at;
+            else if (!on)
+                lyreAt = .5f;
             lyreR.gameObject.SetActive(on);
             if (!on)
                 return;
             Empty(lyreR);
-            float W = G.stage.w, H = G.stage.h, w5 = 5 * 52 * u, x0 = (W - w5 - 120 * u) / 2, bottom = H * .958f;
+            float W = G.stage.w, H = G.stage.h, w5 = 5 * 52 * u, x0 = W * lyreAt - (w5 + 120 * u) / 2, bottom = H * .958f;
             var own = Plate(lyreR, Gold, 23);
             Put(own.rectTransform, x0, bottom - 46 * u, 104 * u, 46 * u);
             var t = Txt(own.transform, T("sing"), kai, 20, Ink, TextAnchor.MiddleCenter, false, false);
@@ -2052,8 +2120,8 @@ namespace BirdsStillSing
             if (head is Vector2 q)
             {
                 float a = M.Clamp(q.x, x + 20 * u, x + w - 20 * u);
-                Put(Img(r, disc, c).rectTransform, a - 11 * u, y + h + 24 * u, 22 * u, 22 * u);
-                Put(Img(r, disc, c).rectTransform, a - 2 * u, y + h + 51 * u, 12 * u, 12 * u);
+                Put(Img(r, puffS, c).rectTransform, a - 34 * u, y + h + 9 * u, 58 * u, 40 * u);
+                Put(Img(r, puffS, c).rectTransform, a - 6 * u, y + h + 44 * u, 28 * u, 24 * u);
             }
 
             return g;

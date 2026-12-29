@@ -23,6 +23,8 @@ namespace BirdsStillSing
         public Vector2 pointer;
         public float wheel;
         public bool hold, fastHeld;
+        /// <summary>Played with a finger: some hints use other words then ("touch" in content.json).</summary>
+        public bool touch;
         public Vector2 testAxis;
         Vector2 axis;
         bool actHeld, fastKey;
@@ -48,6 +50,12 @@ namespace BirdsStillSing
         public bool Has(string what)
         {
             return hits.Contains(what);
+        }
+
+        /// <summary>The space bar, or a click on the picture.</summary>
+        public bool Acted()
+        {
+            return Took("act") || Took("click");
         }
 
         public void Forget(string what)
@@ -185,6 +193,8 @@ namespace BirdsStillSing
                 Vector2 q = p.position.ReadValue();
                 pointer = new Vector2(q.x, Screen.height - q.y);
                 down = p.press.wasPressedThisFrame;
+                if (down)
+                    touch = p is Touchscreen;
                 hold = p.press.isPressed;
                 if (!hold)
                     fastHeld = false;

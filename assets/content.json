@@ -346,6 +346,29 @@
   "y13": ["你的家人永远会接受你，拥抱你，爱着你。", "your family will always take you in, hold you, and love you."]
 },
 
+"//touch": "用手指玩的时候没有键盘，上面的这几句就换成这里的说法。[ ] 里的字画成按键的样子。",
+"touch": {
+  "pluck": ["拨一拨笼子，它会唱", "Pluck the cage and it will sing"],
+  "ears": ["手机横过来、戴上耳机更好 · 约 15 分钟", "Best sideways, with headphones · about 15 minutes"],
+  "stay2": ["点一下才走", "Until I tap"],
+  "s_laugh": ["点屏幕：一起笑", "Tap: laugh along"],
+  "f2": ["[点屏幕]：扑腾", "[Tap]: flap"],
+  "p3": ["他们笑的时候，[点屏幕]一起笑", "When they laugh, [tap] and laugh along"],
+  "p14": ["[点屏幕]：接过来", "[Tap]: take it"],
+  "p15": ["[点屏幕]：抿一口", "[Tap]: take a sip"],
+  "m11": ["随便拨几根笼条，唱完停一下", "Pluck any bars you like, then pause when you're done"],
+  "m_ans": ["[点屏幕]：接", "[Tap]: answer"],
+  "a2": ["[点屏幕]：投一份", "[Tap]: send one"],
+  "a2b": ["[点屏幕]：撒出去", "[Tap]: throw them all"],
+  "a4": ["[点屏幕]：扑腾！", "[Tap]: flap!"],
+  "g5": ["[点屏幕]：唱一声，看看四周", "[Tap]: sing, and look around you"],
+  "w7": ["[按住屏幕]：朝手指那边飞", "[Hold] the screen: fly towards your finger"],
+  "w8": ["[唱]：光会走到前面去", "[Sing]: the light goes ahead of you"],
+  "e1": ["[点屏幕]：唱", "[Tap]: sing"],
+  "y3": ["[点屏幕]：唱着飞回去", "[Tap]: sing your way home"],
+  "y10": ["[点屏幕]：靠过去", "[Tap]: lean in"]
+},
+
 "//bars": "第一章五根笼条：s 是几号弦（1–5，不能重复），t 是他们给出去的东西，q 是他们说的话",
 "bars": [
   {"s": 3, "t": ["爸爸的车", "Dad's car"], "q": ["“走路健康。”", "“Walking is healthier.”"]},
@@ -359,7 +382,7 @@
 "jokes": [
   ["So my roommate ▇▇▇▇ the whole ▇▇▇▇ and I'm like, ▇▇▇▇?!"],
   ["It's giving ▇▇▇▇. Like, literally ▇▇▇▇ ▇▇▇▇ ▇▇▇▇."],
-  ["Wait, wait. ▇▇▇▇ ▇▇▇▇ in line at Trader Joe's!"],
+  ["Wait, wait. ▇▇▇▇ ▇▇▇▇ in line at the dining hall!"],
   ["No because ▇▇▇▇ ▇▇▇▇ and then he ▇▇▇▇ the TA!"],
   ["▇▇▇▇ ▇▇▇▇▇ ▇▇▇ ▇▇▇▇▇▇ ▇▇▇▇!!"]
 ],

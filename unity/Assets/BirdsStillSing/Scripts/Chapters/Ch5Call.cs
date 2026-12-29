@@ -28,11 +28,11 @@ namespace BirdsStillSing
             S.lamp[0].Set(1, 4.2f, 6.5f, 12, "#c9d8ff", .62f);
             Props.City(S, R, 11, "#ffd28a", new[] { "#2a3a5e", "#324672", "#26345a" }, .34f, 1.9f, -10, 1.25f);
             var g = new Geo();
-            for (int k = -2; k <= 2; k++)
+            for (int k = -4; k <= 4; k++)
                 g.Box(.16f, 9, .2f, "#28324a", M.At(k * 3.3f - .5f, 3, -3.6f), .03f);
-            g.Box(16, .2f, .2f, "#28324a", M.At(-.5f, 5.3f, -3.6f), .03f);
-            g.Box(16, .4f, 1.0f, "#33405c", M.At(-.5f, -.1f, -3.5f), .06f);
-            g.Box(16, 5, .2f, "#222c42", M.At(-.5f, -2.8f, -3.2f), .02f);
+            g.Box(30, .2f, .2f, "#28324a", M.At(-.5f, 5.3f, -3.6f), .03f);
+            g.Box(30, .4f, 1.0f, "#33405c", M.At(-.5f, -.1f, -3.5f), .06f);
+            g.Box(30, 5, .2f, "#222c42", M.At(-.5f, -2.8f, -3.2f), .02f);
             g.Box(13.5f, .22f, 4.6f, "#4a3a38", M.At(.8f, -.22f, .1f), .06f);
             var r = new Rng(3);
             string[] book = { "#7a4a4a", "#4a627a", "#7a6c4a", "#5b4a7a" };

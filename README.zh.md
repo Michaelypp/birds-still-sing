@@ -4,11 +4,11 @@
 
 **一只金丝雀出国留学，坐的是家里买得起的、最好的笼子。**
 
-[**点这里在浏览器里玩**](https://michaelypp.github.io/birds-still-sing/)，大约十五分钟，中文 / 英文，不用安装，建议戴耳机。[预告片](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4)（93 秒，英文）。[English](README.md)
+[**点这里在浏览器里玩**](https://michaelypp.github.io/birds-still-sing/)，大约十五分钟，中文 / 英文，电脑和手机都行，不用安装，建议戴耳机。[预告片](https://michaelypp.github.io/portfolio/media/birds-still-sing-trailer.mp4)（93 秒，英文）。[English](README.md)
 
 [![黑暗里一只金色的笼子，里头一只金丝雀，旁边是标题：鸟儿还在唱](docs/media/title-zh.jpg)](https://michaelypp.github.io/birds-still-sing/)
 
-笼子前面的五根笼条就是五个音。按 1–5，或者用鼠标拨。要学的就这么多，后面每件事都用它做：把妈妈哼的调子唱回去，交作业，听不懂的笑话跟着笑，投三百份简历。
+笼子前面的五根笼条就是五个音。按 1–5，或者用鼠标、手指拨。要学的就这么多，后面每件事都用它做：把妈妈哼的调子唱回去，交作业，听不懂的笑话跟着笑，投三百份简历。
 
 再后来灯灭了，能照见路的只剩这五个音。**先唱，再看见。**
 
@@ -36,12 +36,14 @@
 | | |
 | --- | --- |
 | 1 2 3 4 5，或者用鼠标拨笼条 | 五个音 |
-| 空格 | 唱自己的歌，扑腾，一起笑 |
+| 空格，或者点一下别的地方 | 唱自己的歌，扑腾，一起笑 |
 | 方向键 / WASD / 按住鼠标 | 飞 |
 | Tab | 补全 |
 | R | 再听一遍 |
 | F（按住） | 快进，只在玩过的章节里 |
 | Esc | 暂停、台词回看、设置 |
+
+手机上一根手指就够：拨笼条是唱，点别处是空格，按住是飞。横过来更好。
 
 字幕大小、字幕停多久、要不要提示、用数字显示声音、每个按键，都能改。不会输。
 
@@ -57,11 +59,12 @@
 python3 -m http.server             # 在 localhost:8000 玩
 python3 tools/web.py               # 在 Unity 里改了字以后，把它们搬到浏览器版
 node tools/play.mjs                # 自动玩家把十章从头玩到尾，中英文各一遍
+node tools/play.mjs --touch        # 在手机大小的屏幕上只用一根手指，再玩一遍
 node tools/play.mjs --random 10    # 十个乱按的玩家
 node tools/film/film.mjs           # 游戏自己拍自己的预告片
 ```
 
-后三个要有 Chrome 和 `npm i puppeteer-core`，拍预告片还要有 ffmpeg。
+后四个要有 Chrome 和 `npm i puppeteer-core`，拍预告片还要有 ffmpeg。
 
 ## 怎么做的
 

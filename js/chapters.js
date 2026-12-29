@@ -52,7 +52,7 @@ export class Title extends Chapter {
   menu(chs = false) {
     const { G } = this,
       m = G.ui.menuE,
-      T = k => G.text[k][G.lang],
+      T = k => G.ui.T(k),
       en = G.lang === 1,
       s = G.save;
     m.innerHTML =

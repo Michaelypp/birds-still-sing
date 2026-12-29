@@ -53,6 +53,8 @@ namespace BirdsStillSing
         /// <summary>The joke that has just been told to the end, for tests.</summary>
         public int told = -1;
         /// <summary>While a joke is told the sign says what the key does. When somebody quiet drifts past it says nothing.</summary>
+        /// <summary>While a joke is told a click is a laugh, wherever it lands.</summary>
+        public override bool Plucks => base.Plucks && !telling;
         public override string State => ui.choosing > 0 ? "s_pick" : waiting ? "s_act" : telling ? "s_laugh" : quiet ? "" : "s_play";
         bool telling;
 
@@ -205,7 +207,7 @@ namespace BirdsStillSing
                     a.q.Hop(.07f);
             }
 
-            if (G.free && inp.Took("act"))
+            if (G.free && inp.Acted())
             {
                 wait.Add(G.content.Num("laughDelay"));
                 if (spin == null)

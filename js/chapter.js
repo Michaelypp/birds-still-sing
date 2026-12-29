@@ -17,6 +17,10 @@ export class Chapter {
     this.t = 0;
     this.jobs = [];
   }
+  // may the pointer pluck the bars? Not while the game waits for one key: then every tap is that key
+  get plucks() {
+    return this.canSing && !this.waiting;
+  }
   build() {}
   *run() {}
   tick(dt, t) {}
@@ -127,6 +131,15 @@ export class Chapter {
         0.9,
         { drag: 1.4 },
       );
+  }
+  // time to look at something with n letters. A key or a click hurries it
+  *read(n) {
+    const T = this.ui.stay(this.G.lang ? 1.0 + n * 0.05 : 0.9 + n * 0.12, true);
+    let t = 0;
+    while (t < T && !this.ui.skip()) {
+      t += this.G.dt;
+      yield null;
+    }
   }
   // wait for the key
   *press(k) {

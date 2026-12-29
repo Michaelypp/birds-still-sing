@@ -60,6 +60,7 @@ class Input {
         return;
       }
       G.audio.unlock();
+      G.ui.touch = false;
       this.down.add(k);
       const page = document.activeElement,
         typing = page && page !== document.body && page !== c;
@@ -85,34 +86,44 @@ class Input {
       this.down.clear();
       this.hold = false;
     });
+    // one finger steers, another one may sing meanwhile
+    const other = e => this.hold && e.pointerId !== this.finger;
     addEventListener('pointermove', e => {
+      if (other(e)) return;
       this.x = e.clientX;
       this.y = e.clientY;
       if (this.hold) this.strum(true);
     });
+    // fingers get other words than keys do
+    addEventListener('pointerdown', e => (G.ui.touch = e.pointerType === 'touch'), true);
     c.addEventListener('pointerdown', e => {
       G.audio.unlock();
       this.x = e.clientX;
       this.y = e.clientY;
       this.hold = true;
+      this.finger = e.pointerId;
       this.last = -1;
       if (!this.strum(false)) this.press('click');
     });
-    addEventListener('pointerup', () => (this.hold = this.fastHeld = false));
-    addEventListener('pointercancel', () => (this.hold = this.fastHeld = false));
+    const up = e => {
+      this.fastHeld = false;
+      if (!other(e)) this.hold = false;
+    };
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
     c.addEventListener('contextmenu', e => e.preventDefault());
   }
-  // the five front bars can be plucked with the pointer
+  // the five front bars can be plucked with the pointer, and so can the numbers under them while the bars are still missing
   strum(drag) {
     const ch = this.G.chapter,
       c = ch?.cage;
-    if (!c || !(ch.canSing || ch.title)) return false;
+    if (!c || !(ch.plucks || ch.title)) return false;
     let b = -1,
       bd = 1e9;
     const S = this.G.stage;
     for (let i = 0; i < 5; i++) {
       const s = c.strings[i];
-      if (!s.n.visible) continue;
+      if (!s.n.visible && !ch.nums[i]) continue;
       const lo = S.project(c.at(i, 0.0)),
         hi = S.project(c.at(i, 2.35));
       if (this.y < hi.y - 40 || this.y > lo.y + 60) continue;
@@ -192,6 +203,10 @@ class Input {
   }
   has(k) {
     return this.hits.has(k);
+  }
+  // the space bar, or a tap on the picture
+  acted() {
+    return this.took('act') || this.took('click');
   }
   axis() {
     return { x: this.isDown('right') - this.isDown('left'), y: this.isDown('up') - this.isDown('down') };

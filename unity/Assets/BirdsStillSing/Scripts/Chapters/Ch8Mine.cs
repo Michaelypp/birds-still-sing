@@ -156,9 +156,12 @@ namespace BirdsStillSing
             for (int k = 0; k < 4; k++)
                 g.Box(.1f, .3f, 5, "#5f6f77", M.At(32.95f, -2.6f + k * .42f, -.8f), .02f);
             var sb = new Geo();
-            sb.Box(5.6f, .95f, .12f, "#142024", M.At(8, 3.0f, -1.6f), .04f).Box(4.4f, .95f, .12f, "#142024", M.At(21.0f, -2.35f, -1.6f), .04f);
+            sb.Box(5.6f, .95f, .12f, "#142024", M.At(8, 3.0f, -1.6f), .04f).Box(4.4f, .95f, .12f, "#142024", M.At(21.0f, -2.35f, -1.6f), .04f).Box(5.6f, .95f, .12f, "#142024", M.At(29.9f, 2.2f, -1.6f), .04f);
             for (int s = -1; s <= 1; s += 2)
+            {
                 g.Tube(new[] { M.V(8 + s * 2.2f, 3.4f, -1.6f), M.V(8 + s * 2.2f, 5.2f, -1.6f) }, .03f, 5, "#5f6f77", Matrix4x4.identity);
+                g.Tube(new[] { M.V(29.9f + s * 2.2f, 2.6f, -1.6f), M.V(29.9f + s * 2.2f, 5.2f, -1.6f) }, .03f, 5, "#5f6f77", Matrix4x4.identity);
+            }
             S.Mesh(R, g, S.Mat("#ffffff", .5f, 26), false, "rails and door");
             S.Mesh(R, sb, S.Mat(), false, "signs");
             Material lm = S.Mat(Parrot.Mint);
@@ -184,7 +187,7 @@ namespace BirdsStillSing
             }
 
             tag1 = ui.AddTag(ui.T("w1"), M.V(8, 3.0f, -1.5f), "sign");   // 本区已 100% 自动化
-            tag3 = ui.AddTag(ui.T("w3"), M.V(31.6f, 3.5f, -.8f), "sign");   // 应届生入口 · 需五年经验
+            tag3 = ui.AddTag(ui.T("w3"), M.V(29.9f, 2.2f, -1.5f), "sign");   // 应届生入口 · 需五年经验
             tag4 = ui.AddTag(ui.T("w4") + " ↓", M.V(21.0f, -2.35f, -1.5f), "sign");   // 未探明 · 无数据
         }
 
@@ -241,7 +244,7 @@ namespace BirdsStillSing
             par.tiltT = par.tl = .42f;
             par.yaw = par.yawT = -2.2f;
             par.pow = par.powT = 0;
-            parTag = ui.AddTag(G.content.Line("relics", 5), M.V(ParX, py + 2.35f, 0), "lt", 0);
+            parTag = ui.AddTag(G.content.Line("relics", 5), M.V(ParX, py + 3.0f, 0), "lt", 0);
             line = S.Mesh(R, new Geo().Tube(new[] { M.V(0, 0, 0), M.V(0, -1, 0) }, .012f, 4, "#caa04a", Matrix4x4.identity), S.Mat(), false, "string");
             line.gameObject.SetActive(false);
         }
@@ -420,7 +423,7 @@ namespace BirdsStillSing
             }
 
             parTag.a = M.Damp(parTag.a, carry == 0 ? M.SS(8, 5, ToPar()) : 0, 5, dt);
-            tag1.a = tag3.a = tag4.a = LitK();
+            tag1.a = tag3.a = tag4.a = M.Clamp(M.SS(42, 35, p.x) * M.SS(-7.5f, -3.5f, p.y));
             // the old machine is not quite off: now and then its eye flickers
             if (on && carry == 0 && (blinkIn -= dt) <= 0)
             {
@@ -461,9 +464,12 @@ namespace BirdsStillSing
                     }
                 }
 
-            if (queue.Count > 0 && !speaking)
+            if (queue.Count > 0 && Still)
                 Go(Speak(queue.Dequeue()));
         }
+
+        /// <summary>Nobody is talking right now.</summary>
+        bool Still => !speaking && ui.bubbles == 0;
 
         IEnumerator Speak(KeyValuePair<Sleeper, string> q)
         {
@@ -611,15 +617,40 @@ namespace BirdsStillSing
 
         void Look()
         {
-            float big = M.SS(112, 118, p.x) * (1 - M.SS(146, 152, p.x)), far = M.SS(150, 158, p.x), up = 0, dn = 0;
+            // the hall with the old things, the one with the birds, and the edge
+            float old = M.SS(53, 60, p.x) * (1 - M.SS(78, 86, p.x)), big = M.SS(112, 118, p.x) * (1 - M.SS(146, 152, p.x)), far = M.SS(150, 158, p.x), up = 0, dn = 0;
+            float cz = 15 + old * 3.5f + big * 4.5f + far * 5;
             while (up < 8 && cave.D(p.x, p.y + up) < 0)
                 up += .8f;
             while (dn < 8 && cave.D(p.x, p.y - dn) < 0)
                 dn += .8f;
-            float b = M.Clamp((up - dn) * .38f, -2.6f, 2.9f) - .35f;
-            S.pos = M.V(p.x + v.x * .22f + 1.0f + far * 3, p.y + b + .5f, 15 + big * 4.5f + far * 5);
-            S.look = M.V(p.x + v.x * .26f + .8f + far * 3, p.y + b, 0);
+            // the camera leans towards whoever there is to meet, and keeps you above the strings at the bottom of the screen
+            leanK = 0;
+            lean = Vector2.zero;
+            if (carry < 2)
+                Lean(ParX, par.root.localPosition.y + .8f, carry > 0 ? .52f : .45f, 21);
+            if (!first.on)
+                Lean(first.x, first.y, .3f, 12);
+            if (!gasB.on)
+                Lean(gasB.x, gasB.y, .3f, 12);
+            float wide = cz * Mathf.Tan(S.cam.fieldOfView * Mathf.PI / 360) * S.cam.aspect * .5f;
+            float x = p.x + M.Clamp(lean.x, -wide, wide) + far * 3;
+            float y = p.y + M.Clamp((up - dn) * .38f - .35f + lean.y, cz * -.24f - (carry < 2 ? old * 1.3f : 0), .7f) + v.y * .24f;
+            S.pos = M.V(x + v.x * .22f + 1.0f, y + .5f, cz);
+            S.look = M.V(x + v.x * .26f + .8f, y, 0);
             S.ease = 3.2f;
+        }
+
+        float leanK;
+        Vector2 lean;
+
+        void Lean(float x, float y, float k, float reach)
+        {
+            float w = k * M.SS(reach, reach * .55f, M.Hypot(x - p.x, y - p.y));
+            if (w <= leanK)
+                return;
+            leanK = w;
+            lean = new Vector2(x - p.x, y - p.y) * w;
         }
 
         // dust in the draught shows the way
@@ -977,9 +1008,15 @@ namespace BirdsStillSing
             return Stage.W(par.root, 0, .95f, 0);
         }
 
+        /// <summary>The old machine speaks when nobody else does. Until it comes along it waits for you: whoever flies past hears the next line when he is back.</summary>
         IEnumerator Says(string key)
         {
-            return ui.Talk(ParTop, key, "m", par.Talk, noskip: true);
+            bool mate = carry >= 2;
+            yield return Until(() => Still && (mate || ToPar() < 10));
+            if (mate)
+                yield return ui.Talk(() => Stage.W(par.root, 0, -.1f, 0), key, "m", par.Talk, noskip: true, below: true);
+            else
+                yield return ui.Talk(ParTop, key, "m", par.Talk, noskip: true);
         }
 
         IEnumerator Hello()
@@ -1081,10 +1118,10 @@ namespace BirdsStillSing
             yield return Until(() => sungN > sung + 3 || p.x > 33);
             if (ui.HintKey == "w8")
                 ui.Hint(null);
-            yield return Until(() => p.x > 61 || seen >= 3);
+            yield return Until(() => seen >= 2 || ToPar() < 9);
             yield return ui.Say("w12");   // 这里的每一样，都当过未来。
             // one point zero
-            yield return Until(() => !echoing && ToPar() < 7);
+            yield return Until(() => !echoing && ToPar() < 7.5f);
             carry = 1;
             par.powT = .55f;
             par.flick = .35f;
@@ -1098,7 +1135,7 @@ namespace BirdsStillSing
             yield return Says("w16");   // 我只会一句。你教的。
             do
             {
-                yield return Until(() => ToPar() < 8);
+                yield return Until(() => ToPar() < 10);
                 yield return Echo(G.content.Song("week1"), i =>
                 {
                     par.Sing(i);
@@ -1106,7 +1143,7 @@ namespace BirdsStillSing
                     fx.Pulse(ParTop(), Parrot.Mint, .8f, 7, 7, .4f);
                 }
 
-                , () => ToPar() > 13);
+                , () => ToPar() > 14);
             }
             while (!echoed);
             par.flick = 0;
@@ -1139,7 +1176,7 @@ namespace BirdsStillSing
             yield return Until(() => woke > w0 + 1 || p.x > 142);
             ui.Hint(null);
             // the edge of what is known
-            yield return Until(() => p.x > 148.5f);
+            yield return Until(() => p.x > 148.5f && Still);
             yield return ui.Talk(() => Stage.W(edge.root, 0, .55f, 0), "w21", "m", edge.Talk, noskip: true);   // 前方没有数据。请原路返回。
             yield return ui.Say("w22");   // 它的灯，只照得到有人去过的地方。
             yield return Says("w23");   // 我也看不见。
