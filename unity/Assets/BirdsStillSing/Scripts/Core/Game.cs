@@ -14,6 +14,8 @@ namespace BirdsStillSing
         public float volume = .9f;
         /// <summary>The song the player sang to mum, notes 1-5.</summary>
         public int[] song;
+        /// <summary>The line for the next bird, if the player wrote it himself. Otherwise left is its number in the list "leave".</summary>
+        public string own = "";
         /// <summary>Settings: size of the texts and how long they stay (0 to 2), hints, sounds shown as numbers, changed keys.</summary>
         public int cap, stay;
         public bool tips = true, marks;
@@ -33,6 +35,7 @@ namespace BirdsStillSing
         {
             chapter = PlayerPrefs.GetInt(K + "chapter", 1);
             left = PlayerPrefs.GetInt(K + "left", -1);
+            own = PlayerPrefs.GetString(K + "own", "");
             runs = PlayerPrefs.GetInt(K + "runs", 0);
             woke = PlayerPrefs.GetInt(K + "woke", 4);
             lang = PlayerPrefs.GetInt(K + "lang", -1);
@@ -68,7 +71,7 @@ namespace BirdsStillSing
         /// <summary>Back to how it was before the first game.</summary>
         public static void Forget()
         {
-            foreach (string k in new[] { "chapter", "left", "runs", "woke", "lang", "recall", "friend", "volume", "song", "size", "stay", "tips", "marks", "keys", "done", "sung" })
+            foreach (string k in new[] { "chapter", "left", "own", "runs", "woke", "lang", "recall", "friend", "volume", "song", "size", "stay", "tips", "marks", "keys", "done", "sung" })
                 PlayerPrefs.DeleteKey(K + k);
             for (int i = 1; i <= Game.Count; i++)
                 PlayerPrefs.DeleteKey(K + "said" + i);
@@ -79,6 +82,7 @@ namespace BirdsStillSing
         {
             PlayerPrefs.SetInt(K + "chapter", chapter);
             PlayerPrefs.SetInt(K + "left", left);
+            PlayerPrefs.SetString(K + "own", own);
             PlayerPrefs.SetInt(K + "runs", runs);
             PlayerPrefs.SetInt(K + "woke", woke);
             PlayerPrefs.SetInt(K + "lang", lang);
@@ -324,6 +328,9 @@ namespace BirdsStillSing
             return Chapters[Mathf.Clamp(n, 1, Count) - 1]();
         }
 
+        /// <summary>The line that was left for the next bird.</summary>
+        public string Left => save.own.Length > 0 ? save.own : content.Line("leave", Mathf.Max(0, save.left));
+
         /// <summary>A chapter that was finished once can be hurried from now on.</summary>
         public void Finish(int n)
         {
@@ -351,6 +358,8 @@ namespace BirdsStillSing
             }
 
             paused = on;
+            if (input.typing != null)
+                input.typing.rest = on;
             sound.Pause(on);
             if (on)
             {

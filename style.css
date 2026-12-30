@@ -3,6 +3,13 @@
   src: url(assets/kai.woff2) format('woff2');
   font-display: block;
 }
+/* the characters the game itself does not need. It is loaded when a player writes one of them */
+@font-face {
+  font-family: KaiMore;
+  src: url(assets/kai-more.woff2) format('woff2');
+  font-display: swap;
+  unicode-range: U+2E80-9FFF, U+F900-FAFF, U+FF00-FFEF;
+}
 @font-face {
   font-family: Song;
   src: url(assets/song.woff2) format('woff2');
@@ -35,6 +42,7 @@ body {
   color: var(--paper);
   font:
     calc(var(--u) * 22)/1.5 Kai,
+    KaiMore,
     'LXGW WenKai',
     'Kaiti SC',
     KaiTi,
@@ -799,7 +807,10 @@ kbd {
   color: var(--gold);
 }
 .panel .opt {
-  font-size: calc(var(--u) * 24 * var(--cap));
+  /* seven of them and the question have to fit, with large letters on a small phone as well */
+  font-size: min(calc(var(--u) * 24 * var(--cap)), calc((var(--tall) - var(--u) * 166) / 17.2));
+  max-width: 94vw;
+  text-wrap: balance;
   padding: 0.42em 1.3em 0.48em;
   border-radius: 99px;
   border: 1px solid #ffc65a55;
@@ -808,6 +819,54 @@ kbd {
 }
 .panel .opt:hover {
   background: #3a2915;
+}
+.panel .own {
+  border: 1px dashed #ffc65aaa;
+  color: var(--gold);
+}
+/* a line of one's own */
+.panel.writes .opt {
+  display: none;
+}
+.write {
+  display: grid;
+  justify-items: center;
+  gap: calc(var(--u) * 24);
+}
+.write input {
+  width: min(calc(var(--u) * 820), 90vw);
+  font: inherit;
+  font-size: max(16px, calc(var(--u) * 27 * var(--cap)));
+  text-align: center;
+  padding: 0.5em 1.2em 0.56em;
+  border-radius: 99px;
+  border: 1px solid var(--gold);
+  background: #0c0906d9;
+  color: var(--paper);
+  caret-color: var(--gold);
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.write input:focus {
+  box-shadow: 0 0 0 calc(var(--u) * 4) #ffc65a2e;
+}
+.write div {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 26);
+}
+.write .big {
+  font-size: calc(var(--u) * 25);
+}
+.write .big:disabled {
+  opacity: 0.35;
+  transform: none;
+}
+/* on a phone the letters cover the lower half */
+.touch .panel.writes {
+  place-content: start center;
+  padding-top: 13vh;
 }
 .mel {
   display: flex;

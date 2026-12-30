@@ -68,6 +68,7 @@ export class Hud {
     const r = document.documentElement.style;
     r.setProperty('--u', this.u + 'px');
     r.setProperty('--cap', this.cap);
+    r.setProperty('--tall', h + 'px');
   }
   T(k, o) {
     const t = (this.touch && this.G.content.touch?.[k]) || this.G.text[k];
@@ -644,6 +645,54 @@ export class Hud {
     this.last = { x: q.left, y: q.top, w: q.width, h: q.height };
     E.forEach(b => b.remove());
     return r;
+  }
+  // the player writes a line. done gets it, or null when it was put away. Has to begin with a click, or a phone does not show its letters
+  write(panel, old, done) {
+    const q = mk(
+        'form',
+        'write',
+        `<input type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" aria-label="${this.T('e18')}">` +
+          `<div><button class="big">${this.T('e19')}</button><button type="button" class="lnk">${this.T('e20')}</button></div>`,
+      ),
+      [I, ok, no] = q.querySelectorAll('input, button'),
+      most = this.G.num.leaveLong * 2,
+      // a Chinese character is as wide as two letters
+      cut = s => {
+        let n = 0,
+          r = '';
+        for (const c of s) {
+          n += c > '\u2e7f' ? 2 : 1;
+          if (n > most) break;
+          r += c;
+        }
+        return r;
+      },
+      fits = () => {
+        const s = cut(I.value);
+        if (s !== I.value) I.value = s;
+        ok.disabled = !s.trim();
+      },
+      end = s => {
+        I.blur();
+        q.remove();
+        panel.classList.remove('writes');
+        done(s, I.value);
+      };
+    I.value = old;
+    fits();
+    I.addEventListener('input', e => e.isComposing || fits());
+    I.addEventListener('compositionend', fits);
+    // what is typed here is not for the bird
+    for (const k of ['keydown', 'keyup', 'click']) q.addEventListener(k, e => e.stopPropagation());
+    q.addEventListener('keydown', e => e.key === 'Escape' && !e.isComposing && end(null));
+    no.addEventListener('click', () => end(null));
+    q.addEventListener('submit', e => {
+      e.preventDefault();
+      if (I.value.trim()) end(cut(I.value).trim());
+    });
+    panel.classList.add('writes');
+    panel.append(q);
+    I.focus();
   }
   // the letters of a sentence, each for itself, on a dark cloud. What stands in [ ] is marked with keep. o.head: whose thought it is, then the cloud hangs over that head
   letters(src, x0, y0, W, color, o = {}) {

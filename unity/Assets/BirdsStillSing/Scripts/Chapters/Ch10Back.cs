@@ -409,13 +409,14 @@ namespace BirdsStillSing
             var lines = new List<string>();
             foreach (var q in G.content.List("leave"))
                 lines.Add(G.content.Pick(q));
-            yield return ui.Ask(ui.T("e13"), lines);   // 给后面的鸟留一句
+            yield return ui.Ask(ui.T("e13"), lines, ui.T("e18"));   // 给后面的鸟留一句 / 自己写一句
             G.Finish(this.n);
             au.Play("spark");
             G.save.left = ui.chosen;
+            G.save.own = ui.written;
             G.save.runs++;
             G.Store();
-            yield return ui.Big(lines[G.save.left], ui.T("e14"), 31, 3.0f);   // 留好了。它会在井下等着。
+            yield return ui.Big(G.Left, ui.T("e14"), 31, 3.0f);   // 留好了。它会在井下等着。
             yield return ui.Finale(song, (G.save.sung > 0 ? G.save.sung : 467) + 3);
             if (ui.chosen == 1)
                 G.Goto(1);

@@ -1028,7 +1028,7 @@ export class Mine extends Chapter {
       yield* this.until(() => p.x > 104);
       if (!this.left.done) {
         this.left.done = true;
-        yield* ui.say(ui.T('w26') + ui.L(G.content.leave[G.save.left]), { raw: true, hold: 3 });
+        yield* ui.say(ui.T('w26') + G.left(), { raw: true });
       }
     }
     yield* this.until(() => p.x > 111);

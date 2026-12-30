@@ -148,7 +148,7 @@ def hlegs(p):
     for a in((.12,.02,.06),(.10,.02,.17),(-.2,.02,.10)): d=smin(d,cap(q,(-.08,.03,.10),a,.018,.011),.015)
     return d
 hi(her,(-.95,.48,-.32),(.62,2.22,.32),70,her_col,'heron')
-out.append(merge([mesh(hhead,(-.46,-.16,-.14),(.24,.20,.14),46,hh_col,'h0'),moved(mesh(hb,(-.06,-.07,-.07),(.56,.07,.07),46,lambda v,n: np.tile(hexc('#e0a040'),(len(v),1)),'h1'),(.17,.0,0)),moved(eye('h2',.032),(.085,.035,.085)),moved(eye('h3',.032),(.085,.035,.085),mir=True)],'heronHead'))
+out.append(merge([mesh(hhead,(-.46,-.16,-.14),(.24,.20,.14),46,hh_col,'h0'),moved(mesh(hb,(-.06,-.07,-.07),(.56,.07,.07),46,lambda v,n: np.tile(hexc('#e0a040'),(len(v),1)),'h1'),(.17,.0,0)),moved(eye('h2',.032),(.085,.035,.085)),moved(eye('h3',.032),(.085,.035,-.085),mir=True)],'heronHead'))
 out[-1]['v'][:]=out[-1]['v']; hi(hlegs,(-.26,-.02,-.22),(.18,.98,.22),60,lambda v,n: np.tile(hexc('#c9a24a'),(len(v),1)),'heronLegs')
 # ---------------------------------------------------------------- wild goose, flying, facing +x
 B1,B2,B3=hexc('#6d5a49'),hexc('#cdbfa8'),hexc('#2d2723')

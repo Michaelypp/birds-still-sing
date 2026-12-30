@@ -1,5 +1,6 @@
 Fonts (SIL Open Font License 1.1, full texts in licenses/), cut down to the characters used:
 - kai.woff2   LXGW WenKai, (c) LXGW, https://github.com/lxgw/LxgwWenKai
+- kai-more.woff2  the other Chinese characters of the same font, for lines that players write themselves
 - song.woff2  Noto Serif SC, (c) Adobe / Google, https://fonts.google.com/noto
 - hei.woff2   Noto Sans SC, (c) Adobe / Google, https://fonts.google.com/noto
 

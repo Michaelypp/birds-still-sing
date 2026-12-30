@@ -30,6 +30,8 @@ namespace BirdsStillSing
         bool actHeld, fastKey;
         /// <summary>While this is set, the next key is not played but handed over: the settings page asks for one. None means Esc.</summary>
         public Action<Key> ask;
+        /// <summary>While this is set, the player writes a line: keys are letters.</summary>
+        public Typing typing;
 
         public void Note(int i)
         {
@@ -182,7 +184,13 @@ namespace BirdsStillSing
         {
             bool down = false;
             var b = Keyboard.current;
-            if (b != null && ask != null)
+            if (typing != null)
+            {
+                typing.Read();
+                actHeld = fastKey = false;
+                axis = Vector2.zero;
+            }
+            else if (b != null && ask != null)
             {
                 foreach (var c in b.allKeys)
                     if (c != null && c.wasPressedThisFrame)

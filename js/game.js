@@ -419,6 +419,11 @@ export class Game {
     const L = this.save.said[this.chapter?.n];
     if (L && s && L.length < 160) L.push([who, s]);
   }
+  // the line for the next bird: one of the list, or what the player wrote
+  left() {
+    const l = this.save.left;
+    return typeof l === 'string' ? l : (this.content.leave[l] ?? this.content.leave[0])[this.lang];
+  }
   finish(n) {
     if (!this.save.done.includes(n)) this.save.done.push(n);
     this.store();

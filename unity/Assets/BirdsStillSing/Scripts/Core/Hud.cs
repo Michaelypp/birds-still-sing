@@ -1953,45 +1953,129 @@ namespace BirdsStillSing
         }
 
         // ------------------------------------------------------------ the two panels at the end
-        /// <summary>A question with several answers in the middle of the screen; the number of the answer is in "chosen".</summary>
-        public IEnumerator Ask(string head, IList<string> list)
+        /// <summary>A question with several answers in the middle of the screen; the number of the answer is in "chosen". own: what one more answer is called with which the player writes a line himself. The line is then in "written".</summary>
+        public IEnumerator Ask(string head, IList<string> list, string own = null)
         {
             float W = G.stage.w, H = G.stage.h;
-            chosen = -1;
-            var r = Extra("question");
-            Put(r, 0, 0, W, H);
-            var shade = Img(r, null, Veil(.047f, .035f, .024f, .72f));
-            Put(shade.rectTransform, 0, 0, W, H);
-            choosing = list.Count;
-            float v = u * cap, y = H / 2 - (62 * u + list.Count * 59 * v) / 2;
-            var h = Txt(r, head, song, 32, Gold, TextAnchor.MiddleCenter, false, false);
-            Put(h.rectTransform, 0, y, W, 44 * u);
-            y += 62 * u;
-            for (int i = 0; i < list.Count; i++)
+            int n = list.Count + (own != null ? 1 : 0);
+            string draft = "";
+            for (written = "";;)
             {
-                int k = i;
-                var e = Plate(r, M.Ui("#ffc65a", .4f), 23);
-                var p = Plate(e.transform, M.Ui("#130e0a"), 22);
-                var t = Txt(e.transform, list[i], kai, 24 * cap, Paper, TextAnchor.MiddleCenter, false, false);
-                Vector2 f = Fit(t);
-                float w = f.x + 62 * v, hh = 46 * v;
-                Put(e.rectTransform, W / 2 - w / 2, y, w, hh);
-                Put(p.rectTransform, 1.2f * u, 1.2f * u, w - 2.4f * u, hh - 2.4f * u);
-                Put(t.rectTransform, 0, 0, w, hh);
-                OnClick(e.rectTransform, () => chosen = k);
-                y += 59 * v;
-            }
+                chosen = -1;
+                var r = Shade("question");
+                choosing = list.Count;
+                // all of them have to fit, with large letters as well
+                float v = Mathf.Min(u * cap, (H - 80 * u) / (n * 59)), y = H / 2 - (62 * u + n * 59 * v) / 2;
+                Head(r, head, y);
+                y += 62 * u;
+                for (int i = 0; i < n; i++)
+                {
+                    int k = i;
+                    bool mine = i == list.Count;
+                    var e = Plate(r, M.Ui("#ffc65a", mine ? .8f : .4f), 23);
+                    var p = Plate(e.transform, M.Ui("#130e0a"), 22);
+                    var t = Txt(e.transform, mine ? own : list[i], kai, 24 * v / u, mine ? Gold : Paper, TextAnchor.MiddleCenter, false, false);
+                    Vector2 f = Fit(t);
+                    float w = f.x + 62 * v, hh = 46 * v;
+                    Put(e.rectTransform, W / 2 - w / 2, y, w, hh);
+                    Put(p.rectTransform, 1.2f * u, 1.2f * u, w - 2.4f * u, hh - 2.4f * u);
+                    Put(t.rectTransform, 0, 0, w, hh);
+                    OnClick(e.rectTransform, () => chosen = k);
+                    y += 59 * v;
+                }
 
-            G.input.notes.Clear();
-            while (chosen < 0)
-            {
-                foreach (int n in G.input.notes)
-                    if (n < list.Count)
-                        chosen = n;
-                yield return null;
+                G.input.notes.Clear();
+                while (chosen < 0)
+                {
+                    foreach (int q in G.input.notes)
+                        if (q < list.Count)
+                            chosen = q;
+                    yield return null;
+                }
+
+                UnityEngine.Object.Destroy(r.gameObject);
+                if (chosen < list.Count)
+                    break;
+                yield return Write(head, draft);
+                if (written.Length > 0)
+                    break;
+                draft = given;
             }
 
             choosing = 0;
+        }
+
+        /// <summary>The line that was written in Ask, or nothing.</summary>
+        public string written = "";
+        string given = "";
+
+        RectTransform Shade(string name)
+        {
+            float W = G.stage.w, H = G.stage.h;
+            var r = Extra(name);
+            Put(r, 0, 0, W, H);
+            Put(Img(r, null, Veil(.047f, .035f, .024f, .72f)).rectTransform, 0, 0, W, H);
+            return r;
+        }
+
+        void Head(RectTransform r, string s, float y)
+        {
+            Put(Txt(r, s, song, 32, Gold, TextAnchor.MiddleCenter, false, false).rectTransform, 0, y, G.stage.w, 44 * u);
+        }
+
+        // a page with one line to write on. Afterwards the line is in written, or, if it was put away, in given
+        IEnumerator Write(string head, string draft)
+        {
+            float W = G.stage.w, H = G.stage.h, w = Mathf.Min(860 * u, W * .9f), hh = 54 * u * Mathf.Min(cap, 1.25f), y = H * (Application.isMobilePlatform ? .16f : .5f) - 90 * u;
+            float most = G.content.Num("leaveLong"), size = Mathf.Min(27 * cap, (w / u - 64) / most);
+            var typing = G.input.typing = new Typing(draft, Mathf.RoundToInt(most * 2));
+            var r = Shade("write");
+            Head(r, head, y);
+            y += 66 * u;
+            var e = Plate(r, Gold, hh / u / 2);
+            var p = Plate(e.transform, M.Ui("#130e0a"), hh / u / 2 - 1.4f);
+            Put(e.rectTransform, W / 2 - w / 2, y, w, hh);
+            Put(p.rectTransform, 1.4f * u, 1.4f * u, w - 2.8f * u, hh - 2.8f * u);
+            var t = Txt(e.transform, "", kai, size, Paper, TextAnchor.MiddleCenter, false, false);
+            Put(t.rectTransform, 0, 0, w, hh);
+            t.supportRichText = false;
+            var caret = Img(e.transform, null, Gold);
+            y += hh + 24 * u;
+            float a = Button(r, T("e19"), 0, y, 25, true, () => typing.ready = true), b = Button(r, T("e20"), 0, y, 21, false, () => typing.gone = true);   // 留下 / 还是选现成的
+            var ok = (RectTransform)r.GetChild(r.childCount - 2);
+            var no = (RectTransform)r.GetChild(r.childCount - 1);
+            var dim = ok.gameObject.AddComponent<CanvasGroup>();
+            float x = W / 2 - (a + 22 * u + b) / 2;
+            ok.anchoredPosition += new Vector2(x, 0);
+            no.anchoredPosition += new Vector2(x + a + 22 * u, (no.sizeDelta.y - ok.sizeDelta.y) / 2);
+            while (!typing.gone)
+            {
+                string s = typing.text + typing.under;
+                if (typing.ready && typing.text.Trim().Length > 0)
+                    break;
+                typing.ready = false;
+                t.fontSize = Mathf.RoundToInt(size * u);
+                t.text = s;
+                float wide = t.preferredWidth;
+                if (wide > w - 50 * u)
+                {
+                    t.fontSize = Mathf.FloorToInt(t.fontSize * (w - 50 * u) / wide);
+                    wide = t.preferredWidth;
+                }
+
+                dim.alpha = typing.text.Trim().Length > 0 ? 1 : .35f;
+                caret.gameObject.SetActive(Time.unscaledTime % 1 < .55f);
+                float end = w / 2 + (s.Length == 0 ? 0 : wide / 2) + 2 * u;
+                Put(caret.rectTransform, end, hh * .22f, 2 * u, hh * .56f);
+                typing.At(W / 2 - w / 2 + end, y - 20 * u);
+                yield return null;
+            }
+
+            given = typing.text;
+            // Unity takes what stands in < > for a command
+            written = typing.gone ? "" : given.Trim().Replace('<', '\uFF1C').Replace('>', '\uFF1E');
+            typing.Close();
+            G.input.typing = null;
             UnityEngine.Object.Destroy(r.gameObject);
         }
 
@@ -2083,6 +2167,8 @@ namespace BirdsStillSing
             marks.Clear();
             choosing = 0;
             nextNote = -1;
+            G.input.typing?.Close();
+            G.input.typing = null;
         }
 
         // ------------------------------------------------------------ a sentence, letter by letter: at the call home they fall, at the end they stay

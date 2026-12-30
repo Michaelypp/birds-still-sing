@@ -61,7 +61,9 @@
   "// hintLine": "第八章：多少秒没进展，才出一句提示",
   "hintLine": 40,
   "// planeGold": "第六章：撒出去的纸飞机有多金，0 是白纸，1 是全金色",
-  "planeGold": 0.55
+  "planeGold": 0.55,
+  "// leaveLong": "结尾自己写的那句最多几个字（英文字母算半个）",
+  "leaveLong": 28
 },
 
 "//chapters": "十章的名字",
@@ -303,7 +305,7 @@
   "w23": ["我也看不见。", "I can't see it either."],
   "w24": ["你先唱。我跟着学。", "You sing first. I'll learn it from you."],
   "w25": ["飞近睡着的鸟，唱你自己的歌，三声就醒", "Fly close to a sleeping bird and sing your own song. Three notes wake it"],
-  "w26": ["上次有只鸟在这儿留了一句：", "A bird left a line here last time:"],
+  "w26": ["上次有只鸟在这儿留了一句：", "A bird left a line here last time: "],
   "w27": ["门打不开。得有人已经在里面干了五年。", "The door won't open. You'd need to have worked inside for five years."],
   "w28": ["空气太坏，我一个人过不去。", "The air was too bad. I couldn't get through alone."],
   "w29": ["后面有谁在哼一句很耳熟的调子。", "Behind me, somebody was humming something I almost knew."],
@@ -338,6 +340,9 @@
   "e15": ["和你一起唱的：{n}", "Singing with you: {n}"],
   "e16": ["再飞一次", "Fly again"],
   "e17": ["你唱的歌", "Your song"],
+  "e18": ["自己写一句", "Write your own"],
+  "e19": ["留下", "Leave it"],
+  "e20": ["还是选现成的", "Pick one from the list"],
 
   "// 第十章 倦鸟知还": "",
   "y1": ["家里的窗户，一直开着。", "At home, the window had been open the whole time."],

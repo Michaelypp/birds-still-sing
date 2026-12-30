@@ -1141,7 +1141,7 @@ namespace BirdsStillSing
                 if (!leftSaid)
                 {
                     leftSaid = true;
-                    yield return ui.Say(ui.T("w26") + G.content.Line("leave", G.save.left), 3, true);   // 上次有只鸟在这儿留了一句：
+                    yield return ui.Say(ui.T("w26") + G.Left, -1, true);   // 上次有只鸟在这儿留了一句：
                 }
             }
 

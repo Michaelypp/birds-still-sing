@@ -1,6 +1,7 @@
 // 10. Home. Three birds on the window ledge, and a place between them.
 import { V, Geo, at, mat, mesh, node, set, ss, lerp, clamp, col3 } from './engine.js';
 import { Chapter } from './chapter.js';
+import { esc } from './ui.js';
 import { Canary } from './actors.js';
 import { balcony } from './ch1_home.js';
 import { glasses } from './ch5_call.js';
@@ -445,16 +446,26 @@ export class Back extends Chapter {
     yield* this.big(`<h1 class="${G.lang ? 'en' : ''}">${T('title')}</h1>`, 4.2, 'home');
     const P = ui.add(
       'panel',
-      `<h3>${T('e13')}</h3>` + G.content.leave.map((l, i) => `<button class="opt" data-i="${i}">${L(l)}</button>`).join(''),
+      `<h3>${T('e13')}</h3>` +
+        G.content.leave.map((l, i) => `<button class="opt" data-i="${i}">${L(l)}</button>`).join('') +
+        `<button class="opt own">${T('e18')}</button>`,
     );
-    let pick = -1;
+    let pick = null,
+      draft = '';
     ui.choosing = G.content.leave.length;
     this.busy = '';
     P.addEventListener('click', e => {
       const b = e.target.closest('button');
-      if (b) pick = +b.dataset.i;
+      if (b?.dataset.i) pick = +b.dataset.i;
+      else if (b) {
+        e.stopPropagation(); // the writing goes on, although a button was clicked
+        ui.write(P, draft, (s, d) => {
+          draft = d;
+          pick = s;
+        });
+      }
     });
-    while (pick < 0) {
+    while (pick === null) {
       for (const n of this.inp.notes) pick = n;
       yield null;
     }
@@ -466,7 +477,7 @@ export class Back extends Chapter {
     G.store();
     P.remove();
     yield* this.big(
-      `<p style="color:#ffd48a">${L(G.content.leave[pick])}</p><p style="opacity:.75;font-size:calc(var(--u)*23)">${T('e14')}</p>`,
+      `<p style="color:#ffd48a">${esc(G.left())}</p><p style="opacity:.75;font-size:calc(var(--u)*23)">${T('e14')}</p>`,
       3.0,
     );
     const E = ui.add(

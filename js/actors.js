@@ -20,17 +20,8 @@ export class Canary {
     mesh(this.bl, MESH.beakL, m);
     this.eyes = [1, -1].map(k => {
       const n = node(this.head, 0.218, 0.2, 0.176 * k);
-      const q = mesh(n, MESH.eye, e);
-      n.rotation.y = -k * 0.95 + (k < 0 ? Math.PI : 0) * 0;
-      if (k < 0)
-        ((q.scale.z = -1),
-          (q.material = this.me2 =
-            this.me2 ||
-            (() => {
-              const z = mat({ spec: 1.4, gloss: 60, glow: 1.4 });
-              z.side = THREE.BackSide;
-              return z;
-            })()));
+      n.rotation.y = -k * 0.95;
+      mesh(n, MESH.eye, e).scale.z = k; // the other one is the same, mirrored
       return n;
     });
     this.wl = node(this.tilt, 0.13, 0.13, 0.315);

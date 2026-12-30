@@ -31,20 +31,22 @@ def fonts():
     text = read(f'{OUT}/content.json') + read(f'{ROOT}/index.html') + ''.join(read(f) for f in glob.glob(f'{ROOT}/js/*.js'))
     chars = {ord(c) for c in text if ord(c) >= 32} | set(range(32, 127)) | {ord(c) for c in '·—–…“”‘’「」『』，。！？：；、（）《》←→↓↑×％０１２３４５６７８９一二三四五六七八九十▇é▲▼'}
     chars.discard(ord('☰'))  # the menu button, drawn by the system's own font
-    for name in ('kai', 'song', 'hei'):
-        font = TTFont(f'{DATA}/{name}.ttf')
+    for name in ('kai', 'song', 'hei', 'kai-more'):
+        font = TTFont(f'{DATA}/{name.split("-")[0]}.ttf')
         have = font.getBestCmap()
+        # kai-more: all the other Chinese characters, for what players write themselves
+        want = {c for c in have if c >= 0x2E80} - chars if '-' in name else chars
         o = subset.Options()
         o.layout_features = ['kern', 'liga', 'palt', 'vert']
         o.name_IDs = ['*']
         o.notdef_outline = True
         o.hinting = False
         s = subset.Subsetter(o)
-        s.populate(unicodes=chars)
+        s.populate(unicodes=want)
         s.subset(font)
         font.flavor = 'woff2'
         font.save(f'{OUT}/{name}.woff2')
-        missing = ''.join(chr(c) for c in sorted(chars) if c not in have)
+        missing = ''.join(chr(c) for c in sorted(want) if c not in have)
         print(f'{name}: {os.path.getsize(f"{OUT}/{name}.woff2") // 1024} KB', f'· not in the font: {missing}' if missing else '')
 
 
