@@ -1,7 +1,8 @@
 // 7. Graduation. The lift goes down, past everybody who went before.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng, noise2, TAU, rockMat } from './engine.js';
+import { V, Geo, at, mat, mesh, node, set, ss, lerp, clamp, col3, Rng, noise2, TAU, rockMat } from './engine.js';
+import { Flock } from './flock.js';
 import { Chapter } from './chapter.js';
-import { NOTE, CTOP, PERCH } from './actors.js';
+import { CTOP } from './actors.js';
 // A wall that goes round: after ROUND it begins again, and nobody sees where. This is the piece of it from y0 up
 const ROUND = 60,
   LINES = 1.6;
@@ -53,98 +54,10 @@ export class Shaft extends Chapter {
     S.shSize = 8;
     S.drift = 0.1;
     this.world = node(R);
-    const g = new Geo(),
-      W = '#3a2c25'; // headframe
-    for (const s of [-1, 1]) {
-      g.tube(
-        [
-          [s * 4.6, -4, -1.2],
-          [s * 0.9, 7.6, -1.2],
-        ],
-        0.16,
-        8,
-        W,
-      ).tube(
-        [
-          [s * 4.6, -4, 1.6],
-          [s * 0.9, 7.6, 0.4],
-        ],
-        0.16,
-        8,
-        W,
-      );
-      for (let k = 0; k < 4; k++) {
-        const y = -2 + k * 2.4,
-          x = lerp(4.6, 0.9, (y + 4) / 11.6);
-        g.tube(
-          [
-            [s * x, y, -1.2],
-            [s * x, y, 1.3],
-          ],
-          0.07,
-          6,
-          W,
-        );
-      }
-    }
-    for (let k = 1; k < 4; k++) {
-      const y = 1.8 + k * 1.9,
-        x = lerp(4.6, 0.9, (y + 4) / 11.6);
-      g.tube(
-        [
-          [-x, y, -1.2],
-          [x, y, -1.2],
-        ],
-        0.09,
-        6,
-        W,
-      );
-    }
-    g.ring(0.75, 0.07, 32, 8, '#6b5443', at(0, 7.4, 0.1, Math.PI / 2, 0, 0));
-    for (let k = 0; k < 6; k++) {
-      const a = (k / 6) * TAU;
-      g.tube(
-        [
-          [0, 7.4, 0.1],
-          [Math.cos(a) * 0.75, 7.4 + Math.sin(a) * 0.75, 0.1],
-        ],
-        0.03,
-        5,
-        '#6b5443',
-      );
-    }
-    g.lathe(
-      [
-        [4.05, -5.2],
-        [4.05, -4.02],
-        [4.25, -4.0],
-        [34, -4.0],
-      ],
-      64,
-      '#4a3b30',
-    );
-    mesh(this.world, g, mat({ spec: 0.15 }));
-    this.hill = mesh(
-      this.world,
-      new Geo().slab(
-        [
-          [-40, 0],
-          [-30, 4.5],
-          [-21, 2.4],
-          [-12, 6.4],
-          [-3, 3.0],
-          [8, 5.6],
-          [17, 2.8],
-          [27, 6.0],
-          [40, 0],
-        ],
-        0.4,
-        '#5a4338',
-        at(0, -5, -26),
-      ),
-      mat({}),
-      { shadow: false },
-    );
+    set(this.world, 'pit');
+    this.rings = set(this.world, 'pit_well', { shadow: false });
+    set(this.world, 'hills', { shadow: false });
+    this.birds = this.obj(new Flock(this.world, 11, [-4, 9.5, -34], [13, 1.6, 6], { tint: '#6a4a48', s: 0.7, seed: 9 }));
     this.well = mesh(
       this.world,
       (() => {
@@ -224,6 +137,7 @@ export class Shaft extends Chapter {
     for (let k = 0; k < 5; k++) {
       const w = node(R, 0, -100, -3.4);
       rockWall(w, (ROUND - 12 * k) % ROUND, 12, this.rm, 22);
+      set(w, 'shaft' + k, { shadow: false });
       w.k = k;
       this.walls.push(w);
     }
@@ -237,6 +151,10 @@ export class Shaft extends Chapter {
   dusk(k) {
     const { S } = this;
     S.skyc('#7f9fce', '#ffb27a', '#a86a58', 1 - k * 0.55);
+    S.clouds('#ffcfae', 0.75 * (1 - k * 0.6), 1.1, 0.47, 0.3, 0.003);
+    const u = S.sky.material.uniforms; // the sun goes down between the mountains
+    u.glowD.value.set(-0.3, 0.115, -1).normalize();
+    u.glowC.value.copy(col3('#ff9a50', 1.15 * (1 - k)));
     S.sun([-0.6, 0.34, -0.55], '#ffb070', 2.2 * (1 - k), 0.9);
     S.amb('#b48f8a', '#6a4a42', lerp(0.85, 0.05, k));
     S.fog(k > 0.5 ? '#050404' : '#e09a78', 14, 60, k > 0.5 ? 0.9 : 0.75);
@@ -358,7 +276,7 @@ export class Shaft extends Chapter {
     yield* ui.say('g4');
     yield 1.2;
     yield* this.cutTo(() => {
-      this.well.visible = false;
+      this.well.visible = this.rings.visible = false;
       this.S.cut(0.6, 1.9, 12.4, 0.4, 1.7, 0, 33);
       this.S.drift = 0.1;
     });

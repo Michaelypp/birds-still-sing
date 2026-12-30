@@ -1,5 +1,5 @@
 // Everybody on the stage: the canary, the cage that is also an instrument, Parrot in five versions, the crowd, the professor, the geese.
-import { THREE, V, Geo, MESH, U, mat, node, mesh, crowd, at, rgb, clamp, lerp, damp, ss, rad, TAU, Rng } from './engine.js';
+import { THREE, V, TAU, Geo, MESH, mat, node, mesh, crowd, at, rgb, rad, lerp, clamp, damp, Rng } from './engine.js';
 
 export const NOTE = ['#ff842a', '#ff982c', '#ffac38', '#ffbe58', '#ffd084'];
 export class Canary {
@@ -555,8 +555,7 @@ export class Hall {
     this.mm = mat({ spec: 0.6, gloss: 40 });
     this.mach = crowd(parent, miniMachine(), this.mm, this.n);
     this.is = new Uint8Array(this.n);
-    const r = new Rng(o.seed ?? 5),
-      M = new THREE.Matrix4();
+    const r = new Rng(o.seed ?? 5);
     this.gone = new THREE.Matrix4().makeScale(0, 0, 0);
     this.bmx = [];
     const pal = o.pal ?? ['#cfd6da', '#b8a99a', '#a9b7c4', '#d9cbb2', '#9fb0a6', '#c9b8c6'];

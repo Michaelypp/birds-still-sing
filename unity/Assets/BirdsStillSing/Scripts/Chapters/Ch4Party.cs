@@ -44,8 +44,10 @@ namespace BirdsStillSing
         bool quiet, friend, seen, good;
         readonly List<Smoke> smoke = new List<Smoke>();
         readonly List<Fx.Halo> eyes = new List<Fx.Halo>();
-        Transform cup;
-        Material brew;
+        Transform cup, cones;
+        Material brew, room, sign, warmth;
+        readonly Material[] tiles = new Material[2], beams = new Material[4];
+        readonly Transform[] heads = new Transform[4];
         float smokeK = .30f, stare, sick, shiver;
         bool drank;
         public bool Quiet => quiet && !friend;
@@ -84,7 +86,22 @@ namespace BirdsStillSing
 
             S.Mesh(R, ln, S.Mat(), false, "strings");
             hall = Add(new Hall(S, seats.ToArray(), .16f, "#d59a4a", 8));
-            S.Mesh(R, new Geo().Box(60, .2f, 40, "#2b1a3c", M.At(0, -4.1f, -8), .01f), S.Mat("#ffffff", 1.2f, 30), false, "floor");
+            // somebody's living room
+            S.Set(R, "party", room = S.SetMat(), false);
+            Transform n0 = S.Node(R, 4.9f, 8.6f, -24.8f, "neon sign");
+            n0.localRotation = M.XYZ(0, 0, .05f);
+            n0.localScale = Vector3.one * 1.25f;
+            S.Set(n0, "party_sign", sign = S.SetMat(), false);
+            cones = S.Set(R, "party_cones", null, false);
+            for (int i = 0; i < 2; i++)
+                S.Set(R, "party_tiles" + i, tiles[i] = S.SetMat(), false);
+            for (int i = 0; i < 4; i++)
+            {
+                heads[i] = S.Node(R, new[] { -9.0f, -3.6f, 4.4f, 9.8f }[i], 11.4f, -9.6f, "spotlight");
+                beams[i] = S.Beam(heads[i], "party_beam" + i);
+            }
+
+            warmth = S.Beam(R, "party_glow");
             var b = new Geo();
             const int N = 9;
             for (int j = 0; j < N; j++)
@@ -235,6 +252,19 @@ namespace BirdsStillSing
                 d.h.k = k * (.6f + b * .5f) * (M.Sin(d.a) > .55f ? 0 : 1);
             }
 
+            // the room moves with the music
+            room.SetFloat("_Glow", .25f + .75f * k);
+            sign.SetFloat("_Glow", k * (M.Sin(t * 11) > .985f ? .3f : 1));
+            for (int i = 0; i < 2; i++)
+                tiles[i].SetFloat("_Glow", k * (i == (int)beat % 2 ? .9f + b * 1.1f : .12f));
+            cones.localPosition = M.V(0, 0, b * .05f);
+            for (int i = 0; i < 4; i++)
+            {
+                heads[i].localRotation = M.XYZ(.42f + .26f * M.Sin(t * .43f + i * 1.9f), 0, .42f * M.Sin(t * .61f + i * 2.3f));
+                beams[i].SetFloat("_K", k * (.55f + .45f * b));
+            }
+
+            warmth.SetFloat("_K", .35f + .65f * k);
             S.lamp[0].Set(M.Sin(t * .7f) * 7, 4.5f, 3.5f, 13, "#ff4f9e", (1.0f + b * .6f) * k);
             S.lamp[1].Set(M.Cos(t * .55f) * 7, 3.0f, 4.0f, 13, "#4fb8ff", (1.0f + b * .5f) * k);
             S.lamp[2].Set(.3f, 3.6f, 6.5f, 10, "#ffe6c0", .8f * (.35f + .65f * k));
@@ -282,7 +312,7 @@ namespace BirdsStillSing
                 p.h.k = smokeK * (.75f + .25f * M.Sin(t * .5f + p.ph * 3)) * (.35f + .65f * k) * M.SS(12, 9, Mathf.Abs(p.x));
             }
 
-            S.Fog("#231038", M.Lerp(14, 8.5f, smokeK), M.Lerp(42, 27, smokeK), .95f);
+            S.Fog("#231038", M.Lerp(18, 8.5f, smokeK), M.Lerp(78, 27, M.SS(0, .8f, smokeK)), .95f);
             for (int i = 0; i < eyes.Count; i++)
                 eyes[i].k = stare * (M.Sin(t * .7f + i / 2 * 2.4f) > .96f ? 0 : 1);
             Func<int, float> hue = i => .55f + .45f * M.Sin(t * 1.6f + i * 2.1f);

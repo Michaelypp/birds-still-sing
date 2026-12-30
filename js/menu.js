@@ -1,5 +1,5 @@
 // The pause menu, the settings, the keys and the lines said so far. The Unity version has the same pages in HudMenus.cs.
-import { mk, esc, $ } from './ui.js';
+import { esc, $ } from './ui.js';
 export const ACTIONS = ['n1', 'n2', 'n3', 'n4', 'n5', 'act', 'tab', 'hear', 'fast', 'shut', 'up', 'down', 'left', 'right'];
 export class Menus {
   constructor(G) {

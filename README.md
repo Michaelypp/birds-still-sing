@@ -14,7 +14,7 @@ Only got two minutes? Go straight to [the phone call home](https://michaelypp.gi
 
 | | |
 | --- | --- |
-| ![The class in week twelve: a canary, a machine glowing turquoise in the next cage, and eggs with screens in every other seat. A+ everywhere](docs/media/class-en.jpg) | ![A party in purple light. Everybody hangs in a cage of their own, and one of them holds out a red cup](docs/media/party-en.jpg) |
+| ![The class in week fourteen: a canary, a machine glowing turquoise in the next cage, and eggs with screens in every other seat. A+ everywhere](docs/media/class-en.jpg) | ![A party in purple light. Everybody hangs in a cage of their own, and somebody tells a joke with half of its words blacked out](docs/media/party-en.jpg) |
 | ![A video call at night. The letters of what you said are falling off, and what is left says: I'm fine](docs/media/call-en.jpg) | ![Paper planes going off in every direction, each with a job on it, over a sea of polite refusals](docs/media/sea-en.jpg) |
 | ![The lift goes down past the names of jobs nobody has any more](docs/media/shaft-en.jpg) | ![The mine in the dark. A ring of light runs out from the bird and draws the rock](docs/media/mine-en.jpg) |
 
@@ -58,6 +58,7 @@ Every sentence in both languages, every melody and every number that sets the di
 ```sh
 python3 -m http.server             # play it at localhost:8000
 python3 tools/web.py               # words changed in the Unity project? This brings them into the browser version
+python3 tools/web.py --shapes      # the same for birds and places, after models.py or sets.py
 node tools/play.mjs                # a test player goes through all ten chapters, in both languages
 node tools/play.mjs --touch        # the same on a phone, with nothing but a finger
 node tools/play.mjs --random 10    # ten players who press anything
@@ -73,7 +74,7 @@ The last four need Chrome and `npm i puppeteer-core`, and the trailer also needs
 | Story | A chapter is one routine that is read from top to bottom like a script: say this, wait, let them sing, fall apart ([`ch5_call.js`](js/ch5_call.js), [`Ch5Call.cs`](unity/Assets/BirdsStillSing/Scripts/Chapters/Ch5Call.cs)) |
 | Light | A sung note is a real light in the scene: a ring that grows, colours what it passes and draws the lines of the rock. In the mine it is the only one ([`engine.js`](js/engine.js), [`Rock.shader`](unity/Assets/BirdsStillSing/Data/Shaders/Rock.shader)) |
 | Sound | Everything is synthesised in Python on the same five notes, so whatever you sing fits what is playing ([`sounds.py`](unity/Assets/BirdsStillSing/Tools~/sounds.py)). Crowds are birds too: the chorus in the classroom is nine of them on one note, and the laughter at the party is a lot of falling chirps. |
-| Models | The birds are sculpted in Python as signed distance fields ([`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)). Cages, rooms and cities are put together by code when a chapter starts. |
+| Models | The birds are sculpted in Python as signed distance fields ([`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)). The places are built in Python too, one function each: the balcony at home, the plane, the lecture hall, the sea of paper, the mine ([`sets.py`](unity/Assets/BirdsStillSing/Tools~/sets.py)). Every part knows what it is made of, wood, enamel, cloth or stone, and the shade in its corners is worked out in advance; one shader does the rest ([`Set.shader`](unity/Assets/BirdsStillSing/Data/Shaders/Set.shader)). |
 | Your song | On the phone you sing something for your mom, anything you like. The game keeps it. In the dark it's what wakes the others, and when you come home it's what she hums. |
 | Browser | three.js for the plumbing, shaders of its own on top. When frames get slow, it draws fewer points instead of getting slower. |
 | Trailer | The game plays its own scenes one picture at a time and writes down every sound. The music is played by the same instruments, from the same kind of notes ([`tools/film`](tools/film)) |

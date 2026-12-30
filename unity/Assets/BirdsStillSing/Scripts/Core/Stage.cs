@@ -48,7 +48,9 @@ namespace BirdsStillSing
         readonly List<MeshRenderer> casters = new List<MeshRenderer>();
         readonly List<CrowdMesh> crowds = new List<CrowdMesh>();
         readonly List<Object> made = new List<Object>();
-        static Shader lit, rock;
+        static Shader lit, rock, set, beam;
+        Texture2D fibre;
+        Vector4 cloudCol, cloudForm = new Vector4(1, .5f, .25f, .004f);
 
         public Stage(Transform owner)
         {
@@ -59,6 +61,10 @@ namespace BirdsStillSing
             world.localScale = new Vector3(1, 1, -1);
             lit = Load("BirdsStillSing/Lit");
             rock = Load("BirdsStillSing/Rock");
+            set = Load("BirdsStillSing/Set");
+            beam = Load("BirdsStillSing/Beam");
+            fibre = Fibre();
+            Shader.SetGlobalTexture("_SSTex", fibre);
             post = new Material(Load("Hidden/BirdsStillSing/Post"));
             picture = new Material(Load("BirdsStillSing/Screen"));
             depthMat = new Material(Load("Hidden/BirdsStillSing/ShadowDepth"));
@@ -178,6 +184,9 @@ namespace BirdsStillSing
         public void Dispose()
         {
             Shader.SetGlobalTexture("_SSShadow", Texture2D.whiteTexture);
+            Shader.SetGlobalTexture("_SSTex", Texture2D.whiteTexture);
+            if (fibre)
+                Object.Destroy(fibre);
             if (cam)
                 cam.targetTexture = null;
             Drop(hdr);
@@ -221,6 +230,26 @@ namespace BirdsStillSing
             stars = 0;
             glowCol = Vector3.zero;
             sharp = 1;
+            cloudCol = Vector4.zero;
+        }
+
+        /// <summary>Changes only the upper sky and the horizon; everything else in the sky stays.</summary>
+        public void SkyTone(Vector3 top, Vector3 mid)
+        {
+            skyMat.SetVector("_Top", top);
+            skyMat.SetVector("_Mid", mid);
+        }
+
+        /// <summary>Clouds in the sky: colour, how much of them (0 to 1), how small, how open the sky is, how soft their edges are, how fast they go. Sky() takes them away again.</summary>
+        public void Clouds(string col, float k, float size = 1, float cover = .5f, float soft = .25f, float speed = .002f)
+        {
+            Clouds(M.Rgb(col), k, size, cover, soft, speed);
+        }
+
+        public void Clouds(Vector3 col, float k, float size = 1, float cover = .5f, float soft = .25f, float speed = .002f)
+        {
+            cloudCol = new Vector4(col.x, col.y, col.z, k);
+            cloudForm = new Vector4(size, cover, soft, speed);
         }
 
         public void Sun(float x, float y, float z, string col, float k, float sh = 1)
@@ -340,6 +369,8 @@ namespace BirdsStillSing
             skyMat.SetFloat("_Sharp", sharp);
             skyMat.SetVector("_GlowD", glowDir.normalized);
             skyMat.SetVector("_GlowC", glowCol);
+            skyMat.SetVector("_Cl", cloudCol);
+            skyMat.SetVector("_Cq", cloudForm);
             var lp = new Vector4[6];
             var lc = new Vector4[6];
             for (int i = 0; i < 6; i++)
@@ -474,6 +505,70 @@ namespace BirdsStillSing
             if (mem)
                 m.SetTexture("_Mem", mem);
             return m;
+        }
+
+        /// <summary>What a set is seen in. Wood, cloth, metal and so on are painted into the shape itself (Tools~/kit.py); here is only what a scene adds. cave: what has been seen there stays faintly visible.</summary>
+        public Material SetMat(string tint = "#ffffff", string rim = null, float rimK = 1, float glow = 1, Cave cave = null)
+        {
+            var m = new Material(set);
+            made.Add(m);
+            m.SetVector("_Tint", M.Rgb(tint));
+            m.SetVector("_Rim", rim == null ? Vector3.zero : M.Rgb(rim, rimK));
+            m.SetFloat("_Glow", glow);
+            cave?.Share(m);
+            return m;
+        }
+
+        /// <summary>One of the sets out of Data/sets.bytes (made by Tools~/sets.py).</summary>
+        public Transform Set(Transform parent, string name, Material m = null, bool shadow = true)
+        {
+            return Mesh(parent, MeshLib.Get(name), m ? m : SetMat(), shadow);
+        }
+
+        /// <summary>Light that hangs in the air. "_K" of the material says how much.</summary>
+        public Material Beam(Transform parent, string name, float k = 1)
+        {
+            var m = new Material(beam);
+            made.Add(m);
+            m.SetFloat("_K", k);
+            Mesh(parent, MeshLib.Get(name), m, false);
+            return m;
+        }
+
+        // The grain of things, in four layers that go on for ever: r blotches, g wood, b sand, a cloth
+        static Texture2D Fibre()
+        {
+            const int N = 256;
+            var d = new Color32[N * N];
+            for (int y = 0, o = 0; y < N; y++)
+                for (int x = 0; x < N; x++, o++)
+                {
+                    float u = x / (float)N, v = y / (float)N, w = v + (Tiled(u * 3, v * 4, 3, 4) - .5f) * .09f, s = u * 32, t = v * 32;
+                    float r = Tiled(u * 5, v * 5, 5, 5) * .5f + Tiled(u * 11, v * 11, 11, 11) * .27f + Tiled(u * 23, v * 23, 23, 23) * .15f + Tiled(u * 47, v * 47, 47, 47) * .08f;
+                    float g = Tiled(u * 2, w * 19, 2, 19) * .45f + Tiled(u * 4, w * 47, 4, 47) * .33f + Tiled(u * 9, w * 101, 9, 101) * .22f;
+                    float b = Tiled(u * 61, v * 61, 61, 61) * .45f + Cell(x, y, N, N) * .55f;
+                    int i = (int)s, j = (int)t;
+                    float c = M.Sin(M.PI * ((i + j & 1) == 1 ? s - i : t - j)) * (.75f + .25f * Cell(i, j, 32, 32));
+                    d[o] = new Color32((byte)(255 * M.Clamp((r - .5f) * 1.9f + .5f)), (byte)(255 * M.Clamp((g - .5f) * 1.8f + .5f)), (byte)(255 * b), (byte)(255 * c));
+                }
+
+            var q = new Texture2D(N, N, TextureFormat.RGBA32, true, true)
+            { name = "grain", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Repeat, anisoLevel = 4, hideFlags = HideFlags.DontSave };
+            q.SetPixels32(d);
+            q.Apply(true, true);
+            return q;
+        }
+
+        static float Cell(int x, int y, int px, int py)
+        {
+            return M.Hash2((x % px + px) % px, (y % py + py) % py + px * 57);
+        }
+
+        static float Tiled(float x, float y, int px, int py)
+        {
+            int i = Mathf.FloorToInt(x), j = Mathf.FloorToInt(y);
+            float u = x - i, v = y - j, a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
+            return M.Lerp(M.Lerp(Cell(i, j, px, py), Cell(i + 1, j, px, py), a), M.Lerp(Cell(i, j + 1, px, py), Cell(i + 1, j + 1, px, py), a), b);
         }
 
         public void Keep(Object o)

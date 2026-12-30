@@ -1,5 +1,5 @@
 // 6. Three hundred applications. The answers fill the cage, and the only way out is to stay on top of them.
-import { THREE, V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng, noise2, crowd, col3 } from './engine.js';
+import { THREE, V, MESH, Geo, mat, mesh, node, set, ss, lerp, clamp, Rng, noise2, crowd } from './engine.js';
 import { Chapter } from './chapter.js';
 import { NOTE, PERCH, CH, CR } from './actors.js';
 export class Sea extends Chapter {
@@ -8,38 +8,67 @@ export class Sea extends Chapter {
     S.skyc('#1a2430', '#5c6a74', '#27323c');
     S.amb('#9fb0bd', '#59636e', 0.82);
     S.sun([-0.45, 0.7, 0.42], '#ffe9cf', 1.35, 0.9);
-    S.fog('#5f6e79', 11, 34, 0.96);
+    S.fog('#5f6e79', 11, 66, 0.95);
+    S.clouds('#93a2ad', 0.85, 1.1, 0.4, 0.42, 0.006);
     S.bloom = 0.7;
     S.vig = 0.6;
     S.shSize = 8;
     S.drift = 0.09;
     S.light(0, 0, 1.6, 1.4, 5, '#ffc46a', 0.45);
-    const sh = new Geo().plane(0.92, 1.26, '#f6f3ec', at(0, 0, 0, -Math.PI / 2), 0, 3, 4, (x, y) => ({
-      z: Math.sin(x * 2.4) * 0.045 + y * y * 0.05,
-    }));
-    for (let i = 0; i < 7; i++)
-      sh.plane(
-        i === 0 ? 0.36 : 0.62 - (i % 3) * 0.09,
-        i === 0 ? 0.055 : 0.024,
-        i === 0 ? '#5b6672' : '#a9b1b8',
-        at(i === 0 ? -0.14 : -(i % 3) * 0.045, 0.052, -0.44 + i * 0.115 + (i ? 0.05 : 0), -Math.PI / 2),
-      );
-    this.N = 1420;
+    // near us they lie close together, far away they are bigger and fewer
+    this.N = 1780;
     const m = mat({ double: true, spec: 0.1, gloss: 10 });
-    this.pm = crowd(R, sh, m, this.N, { shadow: false });
-    const r = new Rng(17);
+    this.kinds = [
+      ['letter', 920],
+      ['cv', 500],
+      ['envelope', 360],
+    ].map(([k, n]) => crowd(R, MESH[k], m, n, { shadow: false }));
+    const r = new Rng(17),
+      full = [0, 0, 0];
     this.p = [];
     for (let i = 0; i < this.N; i++) {
       const near = i < 420,
         mid = i < 720,
-        x = near ? r.r(-5.5, 5.5) : mid ? r.r(-7, 7) : r.r(-17, 17),
-        z = near ? r.r(-4, 5) : mid ? r.r(4.5, 11.5) : r.r(-22, 5);
-      this.p.push({ x, z, y: r.r(-0.16, 0.12), a: r.r(0, 6.28), tx: r.r(-0.34, 0.34), tz: r.r(-0.34, 0.34), f: 0 });
+        far = i >= 1330,
+        x = near ? r.r(-5.5, 5.5) : mid ? r.r(-7, 7) : far ? r.r(-34, 34) : r.r(-17, 17),
+        z = near ? r.r(-4, 5) : mid ? r.r(4.5, 11.5) : far ? r.r(-40, -20) : r.r(-22, 5);
+      let k = i % 15 < 8 ? 0 : i % 15 < 12 ? 1 : 2;
+      while (full[k] >= this.kinds[k].count) k = (k + 1) % 3;
       const c = r.r(0.8, 1.02);
-      this.pm.instanceColor.setXYZ(i, c, c * 0.995, c * r.r(0.95, 1));
+      this.p.push({
+        x,
+        z,
+        y: r.r(-0.16, 0.12),
+        a: r.r(0, 6.28),
+        tx: r.r(-0.34, 0.34),
+        tz: r.r(-0.34, 0.34),
+        f: 0,
+        m: this.kinds[k],
+        i: full[k],
+        s: far ? 1.9 : 1,
+      });
+      this.kinds[k].instanceColor.setXYZ(full[k]++, c, c * 0.995, c * r.r(0.95, 1));
     }
-    mesh(R, new Geo().plane(80, 60, '#c9ced0', at(0, 0, 0, -Math.PI / 2)), mat({ double: true }), { shadow: false });
-    this.floor = R.children[R.children.length - 1];
+    // the water under them, that is paper too
+    const f = new Geo().plane(88, 62, '#aeb8bf', null, 0, 44, 31).build();
+    this.water = f.attributes;
+    this.water.position.usage = this.water.normal.usage = THREE.DynamicDrawUsage;
+    this.floor = mesh(R, f, mat({ double: true }), { shadow: false, always: true });
+    // offices stand in it, their furniture swims
+    set(R, 'offices', { shadow: false });
+    this.swims = [
+      ['sea_cabinet', -7.6, -4.6, 0.5, -0.35, 0.1, 1],
+      ['sea_chair', 7.4, -5.6, -0.6, 0.15, 0.55, 1],
+      ['sea_box', 5.4, -15, -0.35, -0.2, -0.28, 1.05],
+      ['sea_phone', 5.9, 2.7, -0.5, 0.06, -0.12, 1],
+      ['sea_cabinet', -15, -17, -0.7, 0.4, -0.5, 1.05],
+      ['sea_chair', -11.5, -10.5, 1.2, -0.5, -1.1, 1],
+    ].map(([k, x, z, ry, rx, rz, s], i) => {
+      const n = node(R, x, 0, z);
+      n.scale.setScalar(s);
+      set(n, k);
+      return { n, x, z, ry, rx, rz, i };
+    });
     this.cageAndBird({ yaw: -0.9 });
     this.bird.fade = this.bird.fadeT = 0.85;
     this.cage.takeApart();
@@ -116,11 +145,43 @@ export class Sea extends Chapter {
     this.dy.innerHTML = `${T('a_days')}<b style="${this.days < 30 ? 'color:#ff8a66' : ''}">${Math.max(0, Math.ceil(this.days))} ${T('a_day')}</b>`;
   }
   surf(x, z, t) {
-    return this.lv + (noise2(x * 0.45 + t * 0.22, z * 0.45 - t * 0.1) - 0.5) * 0.55 + Math.sin(x * 0.6 + t * 0.7) * 0.06;
+    // calm round the cage, a swell further out
+    const far = ss(6.5, 24, Math.hypot(x, z * 0.9)),
+      near = this.lv + (noise2(x * 0.45 + t * 0.22, z * 0.45 - t * 0.1) - 0.5) * 0.55 + Math.sin(x * 0.6 + t * 0.7) * 0.06;
+    return (
+      near +
+      far *
+        (Math.sin(x * 0.21 + z * 0.1 + t * 0.45) * 0.62 +
+          Math.sin(z * 0.33 - x * 0.07 - t * 0.38) * 0.52 +
+          (noise2(x * 0.16 + 9, z * 0.16 + t * 0.12) - 0.5) * 1.7)
+    );
   }
   tick(dt, t) {
     this.lv = lerp(this.lv, this.lvT, Math.min(1, dt * 2.2));
-    this.floor.position.y = this.lv - 0.3;
+    const w = this.water.position,
+      nn = this.water.normal;
+    for (let i = 0; i < w.count; i++) {
+      const x = -44 + (i % 45) * 2,
+        z = 16 - Math.floor(i / 45) * 2,
+        y = this.surf(x, z, t);
+      w.setXYZ(i, x, y - 0.3, z);
+      const a = this.surf(x + 0.8, z, t) - y,
+        b = this.surf(x, z + 0.8, t) - y,
+        l = Math.hypot(a, 0.8, b);
+      nn.setXYZ(i, -a / l, 0.8 / l, -b / l);
+    }
+    w.needsUpdate = nn.needsUpdate = true;
+    for (const f of this.swims) {
+      const y = this.surf(f.x, f.z, t),
+        a = this.surf(f.x + 1, f.z, t) - y,
+        b = this.surf(f.x, f.z + 1, t) - y;
+      f.n.position.y = y - 0.15 + Math.sin(t * 0.8 + f.i * 2) * 0.08;
+      f.n.rotation.set(
+        f.rx - b * 0.6 + Math.sin(t * 0.6 + f.i) * 0.04,
+        f.ry,
+        f.rz + a * 0.6 + Math.sin(t * 0.7 + f.i * 1.7) * 0.05,
+      );
+    }
     const M = new THREE.Matrix4(),
       Q = new THREE.Quaternion(),
       E = new THREE.Euler(),
@@ -139,10 +200,10 @@ export class Sea extends Chapter {
         E.set(p.tx, p.a, p.tz);
         P.set(p.x, y, p.z);
       }
-      M.compose(P, Q.setFromEuler(E), O);
-      this.pm.setMatrixAt(i, M);
+      M.compose(P, Q.setFromEuler(E), O.setScalar(p.s));
+      p.m.setMatrixAt(p.i, M);
     }
-    this.pm.instanceMatrix.needsUpdate = true;
+    this.kinds.forEach(k => (k.instanceMatrix.needsUpdate = true));
     for (const f of this.fly) {
       f.t += dt;
       const k = f.t / f.d,
@@ -505,7 +566,8 @@ export class Sea extends Chapter {
     this.S.skyc('#0b1220', '#22344c', '#141d2a');
     this.S.sky.material.uniforms.stars.value = 0.8;
     this.S.to(0.5, 6.3, 12.5, 0.2, 3.35, 0, 32, 1.1);
-    this.S.fog('#24364d', 11, 34, 0.96);
+    this.S.fog('#24364d', 11, 66, 0.95);
+    this.S.clouds('#41587a', 0.5, 1.1, 0.46, 0.4, 0.004);
     this.S.amb('#5b708f', '#2b3648', 0.9);
     this.S.sun([-0.45, 0.7, 0.42], '#cfe0ff', 0.8, 0.9);
     this.S.light(0, 0, 4.2, 1.4, 6, '#ffc46a', 0.8);

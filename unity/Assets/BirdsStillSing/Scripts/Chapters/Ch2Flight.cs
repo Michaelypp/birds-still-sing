@@ -8,11 +8,14 @@ namespace BirdsStillSing
     {
         struct Cloud
         {
-            public float x, y, z, s;
+            public float x, y, z, s, a;
         }
 
         readonly Cloud[] cl = new Cloud[90];
-        CrowdMesh cm;
+        readonly CrowdMesh[] cm = new CrowdMesh[2];
+        Material cabin, map;
+        Transform here;
+        Fx.Halo nav;
         readonly Goose[] geese = new Goose[7];
         float gx = -16, lookIn, hour;
         bool canFlap;
@@ -27,39 +30,26 @@ namespace BirdsStillSing
             S.vig = .6f;
             S.shSize = 7;
             S.drift = .07f;
-            Matrix4x4 I = Matrix4x4.identity;
-            var g = new Geo();
-            for (int k = -2; k <= 2; k++)
-                g.Hole(3.5f, 7, .98f, 1.38f, "#cfd6da", M.At(-.35f + k * 3.5f, 2.15f, -2.7f), .5f, "#eef2f4");
-            g.Box(20, .5f, 1.4f, "#aeb9c0", M.At(0, 6.0f, -2.4f), .1f);
-            g.Box(20, 1.2f, .5f, "#8d9aa4", M.At(0, -1.7f, -2.7f), .1f);
-            g.Box(24, .2f, 12, "#4d5966", M.At(0, -3.1f, 1), .02f);
-            const string C = "#2f4a66", C2 = "#3b5c7d";
-            g.Box(.95f, 6.2f, 3.3f, C, M.At(-3.15f, 1.6f, 0, 0, 0, .13f), .30f);
-            g.Box(1.05f, 1.6f, 2.2f, C2, M.At(-3.55f, 4.2f, 0, 0, 0, .13f), .35f);
-            g.Box(5.6f, .95f, 3.5f, C, M.At(-.15f, -.62f, 0), .30f);
-            g.Box(4.2f, .35f, .42f, "#aab4bb", M.At(-.2f, 1.0f, -1.95f), .12f);
-            g.Box(.9f, 6.2f, 3.3f, C, M.At(4.75f, 1.6f, 0, 0, 0, .10f), .30f);
-            g.Box(.10f, 1.3f, 2.3f, C2, M.At(4.26f, .5f, 0, 0, 0, .10f), .04f);
-            g.Box(.05f, .9f, .62f, "#f4ead2", M.At(4.20f, 1.0f, .3f, 0, 0, .08f), .02f);
-            g.Box(.06f, .25f, .62f, "#d5533c", M.At(4.185f, 1.2f, .3f, 0, 0, .08f), .02f);
-            g.Box(.12f, .1f, 2.2f, "#c3ccd2", M.At(4.28f, 2.35f, 0, 0, 0, .10f), .04f);
-            g.Lathe(new[] { 1.545f, .70f, 1.60f, .70f, 1.61f, .72f, 1.61f, .94f, 1.60f, .96f, 1.545f, .96f }, 60, "#22303f", I);
-            g.Box(.62f, .40f, .10f, "#dfe6ea", M.At(-.18f, .83f, 1.60f), .05f);
-            g.Box(.30f, .22f, .06f, "#d5533c", M.At(-.18f, .83f, 1.67f), .03f);
-            g.Box(2.0f, .24f, .06f, "#22303f", M.At(-2.2f, .45f, 1.1f, 0, .6f, .42f), .02f);
-            g.Box(1.6f, .24f, .06f, "#22303f", M.At(1.9f, .42f, 1.15f, 0, -.6f, -.42f), .02f);
-            S.Mesh(R, g, S.Mat("#ffffff", .25f, 20), true, "cabin");
+            S.Set(R, "cabin", cabin = S.SetMat());
+            // the map in the seat in front of me: a small plane moves along the dots
+            S.Set(R, "cabin_map", map = S.SetMat(), false);
+            Transform a = S.Node(R, 4.8f, 1.6f, 0, "seat in front"), b = S.Node(a, -.545f, 2.0f, 0, "screen");
+            a.localRotation = M.XYZ(0, 0, .1f);
+            b.localRotation = M.XYZ(0, -M.PI / 2, 0);
+            here = S.Node(b, 0, 0, .092f, "we are here");
+            S.Set(here, "cabin_here", null, false);
+            S.Set(R, "wing", null, false);
+            nav = fx.AddHalo(1.0f, 1.1f, -27.3f, .9f, "#ff3020", 1.6f);
             CageAndBird(null, -1.15f);
             var r = new Rng(9);
-            var ball = new Geo().Ball(1, .62f, .8f, "#ffffff", I, 0, 14, 10).Build("cloud");
-            S.Keep(ball);
-            cm = S.Crowd(ball, S.Mat(), 90);
+            cm[0] = S.Crowd(MeshLib.Get("cloud_a"), S.Mat(), 45);
+            cm[1] = S.Crowd(MeshLib.Get("cloud_b"), S.Mat(), 45);
+            // most of them lie below us like a field, a few are as high as we are
             for (int i = 0; i < 90; i++)
             {
-                int b = i / 9;
-                float x = (b - 5) * 9 + r.R(-3.2f, 3.2f), y = -4.5f + r.R(-1, 1.1f) + i % 3 * .5f, z = -14 - r.R(0, 22), s = r.R(1.4f, 3.6f);
-                cl[i] = new Cloud { x = x, y = y, z = z, s = s };
+                bool up = i % 6 == 0;
+                float x = (i / 9 - 5) * 9 + r.R(-3.2f, 3.2f), y = up ? r.R(-1.2f, 5.5f) : -4.6f + r.R(-1, 1.2f) + i % 3 * .6f, z = up ? -34 - r.R(0, 12) : -14 - r.R(0, 24), s = up ? r.R(1.0f, 2.6f) : r.R(1.7f, 3.8f);
+                cl[i] = new Cloud { x = x, y = y, z = z, s = s, a = r.R(-.4f, .4f) };
             }
 
             Material gm = S.Mat(rim: "#fff0d8", rimK: .4f);
@@ -107,6 +97,7 @@ namespace BirdsStillSing
             S.fogCol = m(1);
             S.fogRange = M.V(14, 60, .75f);
             S.lamp[0].Set(1.5f, 4.6f, 5, 13, "#fff0d8", M.Lerp(.55f, .85f, S.stars));
+            S.Clouds(Vector3.Lerp(m(1), Vector3.one, .55f), .6f * (1 - .85f * S.stars), 1.3f, .52f, .3f, .012f);
         }
 
         protected override void Each(float dt, float t)
@@ -116,8 +107,16 @@ namespace BirdsStillSing
                 cl[i].x -= dt * (2.2f + (36 + cl[i].z) * .05f);
                 if (cl[i].x < -46)
                     cl[i].x += 90;
-                cm.Set(i, M.At(cl[i].x, cl[i].y, cl[i].z, 0, 0, 0, cl[i].s));
+                float q = cl[i].s;
+                cm[i % 2].Set(i / 2, M.At(cl[i].x, cl[i].y, cl[i].z, 0, cl[i].a, 0, q, q * .8f, q));
             }
+
+            // the lamps come on when it gets dark
+            cabin.SetFloat("_Glow", .45f + .75f * S.stars);
+            map.SetFloat("_Glow", .75f + .35f * S.stars);
+            here.localPosition = M.V(-.55f + 1.13f * hour, .16f + .75f * hour * (1 - hour) - .05f * hour, .092f);
+            here.localRotation = M.XYZ(0, 0, .6f - 1.3f * hour);
+            nav.k = t % 1.6f < .12f ? 1 : .08f;
 
             Day(hour);
             lampT -= dt;
@@ -211,7 +210,8 @@ namespace BirdsStillSing
             bird.LookAt(0, 0);
             // twelve hours, four of them backwards
             var H = ui.AddStat(S.w * .07f, S.h * .09f);
-            var Q = ui.AddStat(S.w * .84f, S.h * .09f, TextAnchor.UpperRight);
+            // beside the screen in the seat, not on it
+            var Q = ui.AddStat(Mathf.Min(S.w * .84f, S.Project(M.V(3.98f, 3.6f, -1)).x - S.w * .02f), S.h * .09f, TextAnchor.UpperRight);
             int tk = 0;
             Ease(9, k =>
             {

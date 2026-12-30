@@ -1,8 +1,7 @@
 // 5. The call home. Whatever you say, the letters fall off until only "I'm fine" is left. The same thing happens to her.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng } from './engine.js';
+import { V, MESH, Geo, at, mat, beamMat, mesh, node, set, lerp, clamp } from './engine.js';
 import { Chapter } from './chapter.js';
-import { Canary, NOTE, PERCH, MINT } from './actors.js';
-import * as P from './props.js';
+import { Canary, MINT } from './actors.js';
 export function glasses(b) {
   const gl = new Geo();
   for (const s of [1, -1]) gl.ring(0.092, 0.01, 24, 5, '#5a2c18', at(0.262, 0.2, 0.168 * s, 0, -s * 0.72, -Math.PI / 2));
@@ -20,42 +19,15 @@ export function glasses(b) {
 }
 // the phone is a small lit room with mum in it
 export function makePhone(ch, parent, x, y, z) {
-  const r = new Rng(3),
-    p = node(parent, x, y, z);
-  const f = new Geo(),
-    W = 2.15,
-    H = 4.0,
-    B = '#0d1014';
-  f.box(W + 0.16, 0.12, 0.24, B, at(0, 0.06, 0), 0.05)
-    .box(W + 0.16, 0.12, 0.24, B, at(0, H + 0.06, 0), 0.05)
-    .box(0.12, H, 0.24, B, at(-W / 2 - 0.02, H / 2 + 0.06, 0), 0.05)
-    .box(0.12, H, 0.24, B, at(W / 2 + 0.02, H / 2 + 0.06, 0), 0.05)
-    .box(1.3, 0.12, 1.1, '#39424e', at(0, -0.03, -0.2), 0.04);
-  mesh(p, f, mat({ spec: 1.2, gloss: 60 }));
-  const q = node(p),
-    w = new Geo(),
-    c1 = '#f0cfa0';
-  w.plane(W, H, c1, at(0, H / 2 + 0.06, -1.5))
-    .plane(1.6, H, c1, at(-W / 2, H / 2 + 0.06, -0.75, 0, Math.PI / 2, 0))
-    .plane(1.6, H, c1, at(W / 2, H / 2 + 0.06, -0.75, 0, -Math.PI / 2, 0))
-    .plane(W, 1.6, '#a8703f', at(0, 0.1, -0.75, -Math.PI / 2))
-    .plane(W, 1.6, '#fbe9c8', at(0, H + 0.02, -0.75, Math.PI / 2));
-  w.plane(1.25, 1.35, '#fffbe6', at(0.18, 2.75, -1.48), 1);
-  w.box(1.4, 0.07, 0.06, '#c98f55', at(0.18, 2.04, -1.45), 0.01)
-    .box(1.4, 0.07, 0.06, '#c98f55', at(0.18, 3.46, -1.45), 0.01)
-    .box(0.07, 1.45, 0.06, '#c98f55', at(0.18, 2.75, -1.45), 0.01)
-    .box(0.07, 1.45, 0.06, '#c98f55', at(-0.5, 2.75, -1.45), 0.01)
-    .box(0.07, 1.45, 0.06, '#c98f55', at(0.86, 2.75, -1.45), 0.01);
-  P.pot(w, at(0.62, 0.12, -1.15, 0, 0, 0, 0.8), '#b5593a', 0.3, 0.42);
-  for (let i = 0; i < 6; i++) P.blade(w, at(0.62, 0.45, -1.15, 0, i, r.r(-0.25, 0.25)), 0.7 + r.r(0, 0.4), 0.05, '#6f9a4a', 0.1);
-  w.box(1.9, 0.1, 0.5, '#8a5a34', at(0, 0.72, -0.7), 0.03);
-  const wm = mat({ glow: 0 });
-  mesh(q, w, wm, { shadow: false });
-  const mum = ch.obj(new Canary(q, { s: 0.98, yaw: -1.75, tint: '#fff0dc' }));
+  const p = node(parent, x, y, z),
+    q = node(p);
+  set(p, 'phone_body');
+  const wm = set(q, 'phone_room', { shadow: false, glow: 0 }).material,
+    mum = ch.obj(new Canary(q, { s: 0.98, yaw: -1.75, tint: '#fff0dc' }));
   mum.root.position.set(-0.05, 1.28, -0.72);
   mum.fade = mum.fadeT = 0.2;
   glasses(mum);
-  const scr = mesh(p, new Geo().plane(W, H, '#05070b', at(0, H / 2 + 0.06, 0.02)), mat({ spec: 2, gloss: 90 }));
+  const scr = mesh(p, new Geo().plane(2.15, 4.0, '#05070b', at(0, 2.06, 0.02)), mat({ spec: 2, gloss: 90 }));
   return { p, room: q, wm, mum, scr };
 }
 export class Call extends Chapter {
@@ -64,49 +36,30 @@ export class Call extends Chapter {
     S.skyc('#0a1326', '#172440', '#0a0f1c');
     S.amb('#3a5078', '#22243a', 0.95);
     S.sun([-0.55, 0.55, -0.55], '#8fb0ee', 1.05, 0.9);
-    S.fog('#111b30', 14, 50, 0.9);
+    S.fog('#141f38', 18, 170, 0.92);
+    S.clouds('#2c3d62', 0.55, 1.1, 0.48, 0.35, 0.0015);
     S.bloom = 0.9;
     S.vig = 0.62;
     S.shSize = 7;
     S.drift = 0.08;
     S.light(0, 1.0, 4.2, 6.5, 12, '#c9d8ff', 0.62);
-    P.city(R, { body: ['#2a3a5e', '#324672', '#26345a'], win: '#ffd28a', glow: 1.9, lit: 0.34, seed: 11, y: -10, h: 1.25 });
-    const g = new Geo();
-    for (let k = -4; k <= 4; k++) {
-      g.box(0.16, 9, 0.2, '#28324a', at(k * 3.3 - 0.5, 3, -3.6), 0.03);
-    }
-    g.box(30, 0.2, 0.2, '#28324a', at(-0.5, 5.3, -3.6), 0.03);
-    g.box(30, 0.4, 1.0, '#33405c', at(-0.5, -0.1, -3.5), 0.06);
-    g.box(30, 5, 0.2, '#222c42', at(-0.5, -2.8, -3.2), 0.02);
-    g.box(13.5, 0.22, 4.6, '#4a3a38', at(0.8, -0.22, 0.1), 0.06);
-    const r = new Rng(3);
-    for (let i = 0; i < 6; i++)
-      g.box(
-        1.7 - r.r(0, 0.2),
-        0.17,
-        1.25,
-        ['#7a4a4a', '#4a627a', '#7a6c4a', '#5b4a7a'][i % 4],
-        at(-4.4 + r.r(-0.05, 0.05), -0.02 + i * 0.175, -0.5, 0, r.r(-0.12, 0.12), 0),
-        0.03,
-      );
-    P.mug(g, at(-4.35, 1.03, -0.45, 0, 0.7, 0), '#e8e4da', '#5a78a0');
-    g.lathe(
-      [
-        [0.01, 0],
-        [0.34, 0],
-        [0.42, 0.3],
-        [0.44, 0.42],
-        [0.4, 0.42],
-        [0.37, 0.3],
-        [0.01, 0.28],
-      ],
-      26,
-      '#d9593c',
-      at(-2.7, -0.11, 1.35),
-    );
-    g.box(0.52, 0.02, 0.03, '#cfa26a', at(-2.7, 0.34, 1.35, 0, 0.5, 0.12), 0.005);
-    g.box(0.52, 0.02, 0.03, '#cfa26a', at(-2.68, 0.36, 1.42, 0, 0.3, 0.1), 0.005);
-    mesh(R, g, mat({ spec: 0.3, gloss: 24 }));
+    set(R, 'dorm');
+    // a town by the sea. A wheel turns there, a light looks for ships, cars go home
+    set(R, 'bay', { shadow: false });
+    this.wheel = node(R, 4.6, 0.4, -46);
+    set(this.wheel, 'bay_wheel', { shadow: false });
+    this.water = beamMat();
+    mesh(R, MESH.bay_light, this.water, { shadow: false, order: 40 });
+    this.tower = this.fx.halo(-21.5, -0.4, -49.6, 2.4, '#fff0c0', 1.2);
+    this.plane = [this.fx.halo(0, 0, 0, 0.34, '#ff5040', 1.6), this.fx.halo(0, 0, 0, 0.26, '#ffffff', 1.4)];
+    this.cars = Array.from({ length: 9 }, (_, i) => ({
+      x: i * 17,
+      v: i % 3 ? 2.6 : -2.2,
+      h: this.fx.halo(0, 0, 0, 0.32, i % 3 ? '#ff6a50' : '#ffe6b0', 1.1),
+    }));
+    const jk = node(R, 8.75, 5.05, -3.05); // it came along
+    jk.rotation.z = 0.03;
+    set(jk, 'jacket');
     this.cageAndBird({ yaw: -0.5 });
     this.bird.fade = this.bird.fadeT = 0.62;
     this.cage.root.position.x = 0;
@@ -120,8 +73,6 @@ export class Call extends Chapter {
     this.lit = 0;
     this.litT = 0;
     S.cut(1.7, 2.35, 13.2, 1.75, 1.72, 0, 31);
-    for (let i = 0; i < 24; i++)
-      this.fx.halo(r.r(-14, 14), r.r(-2, 7), -r.r(16, 30), r.r(0.25, 0.7), ['#ffcf8a', '#ff9f6a', '#8ac6ff'][i % 3], 0.22, 1);
     this.buzz = 0;
     this.soft = true;
     this.talkT = 0;
@@ -149,6 +100,19 @@ export class Call extends Chapter {
     this.talkT -= dt;
     this.ear = Math.max(0, (this.ear ?? 0) - dt * 0.8);
     this.lit = lerp(this.lit, this.litT, Math.min(1, dt * 4));
+    this.wheel.rotation.z = t * 0.07;
+    this.water.uniforms.uK.value = 0.8 + 0.2 * Math.sin(t * 0.9);
+    this.tower.k = Math.pow(Math.max(0, Math.sin(t * 0.8)), 24) * 1.6 + 0.06;
+    const fl = (t * 0.9) % 90;
+    this.plane.forEach((h, i) => {
+      h.p.set(38 - fl * 0.95 + i * 0.5, 13.5 + fl * 0.05, -90);
+      h.k = i ? (t % 1.3 < 0.08 ? 1 : 0) : t % 1.3 > 0.65 && t % 1.3 < 0.75 ? 1 : 0.25;
+    });
+    for (const c of this.cars) {
+      const x = ((((c.x + c.v * t) % 150) + 150) % 150) - 62;
+      c.h.p.set(x, -4.9, -52.2);
+      c.h.k = x > -13 && x < 9 ? 0 : 1;
+    }
     const l = this.lit;
     this.scr.visible = l < 0.5;
     this.room.visible = l >= 0.5;

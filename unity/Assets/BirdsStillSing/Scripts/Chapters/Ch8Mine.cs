@@ -43,6 +43,7 @@ namespace BirdsStillSing
         }
 
         Cave cave;
+        Material seenM;
         Vector2 p, v;
         Fx.Halo halo;
         float cool, gas, lampK, fy, rest, wing, motes;
@@ -87,9 +88,9 @@ namespace BirdsStillSing
 
         public override void Build()
         {
-            S.Sky("#020203", "#030303", "#020202");
+            S.Sky("#000000", "#000000", "#000000");   // as black as the rock, or one sees where the map ends
             S.Amb("#0d0b0c", "#070606", 1);
-            S.Fog("#020202", 24, 60, 1);
+            S.Fog("#000000", 24, 60, 1);
             S.bloom = 1.05f;
             S.vig = .55f;
             S.drift = 0;
@@ -145,42 +146,15 @@ namespace BirdsStillSing
             float gy = cave.Floor(1, 0) + 3.62f * .84f + .1f;
             gc.pivot.localPosition = M.V(1, gy, -.2f);
             p = P2(1, gy - 3.62f * .84f + (Cage.Perch + .53f) * .84f);
-            var g = new Geo();
-            foreach (float z in new[] { -1.35f, .35f })
-                g.Box(33, .12f, .12f, "#8fa3aa", M.At(19, fy + .08f, z), .03f);
-            for (float x = 3; x < 35; x += 1.3f)
-                g.Box(.28f, .10f, 2.5f, "#3a3230", M.At(x, fy, -.5f), .03f);
-            g.Box(1.2f, 8.8f, 5, "#48555c", M.At(33.6f, .3f, -.8f), .12f);
-            for (int i = 0; i < 5; i++)
-                g.Ring(.26f, .05f, 24, 6, "#8fa3aa", M.At(32.96f, 2.0f, -2.2f + i * .75f, 0, 0, M.PI / 2));
-            for (int k = 0; k < 4; k++)
-                g.Box(.1f, .3f, 5, "#5f6f77", M.At(32.95f, -2.6f + k * .42f, -.8f), .02f);
-            var sb = new Geo();
-            sb.Box(5.6f, .95f, .12f, "#142024", M.At(8, 3.0f, -1.6f), .04f).Box(4.4f, .95f, .12f, "#142024", M.At(21.0f, -2.35f, -1.6f), .04f).Box(5.6f, .95f, .12f, "#142024", M.At(29.9f, 2.2f, -1.6f), .04f);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                g.Tube(new[] { M.V(8 + s * 2.2f, 3.4f, -1.6f), M.V(8 + s * 2.2f, 5.2f, -1.6f) }, .03f, 5, "#5f6f77", Matrix4x4.identity);
-                g.Tube(new[] { M.V(29.9f + s * 2.2f, 2.6f, -1.6f), M.V(29.9f + s * 2.2f, 5.2f, -1.6f) }, .03f, 5, "#5f6f77", Matrix4x4.identity);
-            }
-            S.Mesh(R, g, S.Mat("#ffffff", .5f, 26), false, "rails and door");
-            S.Mesh(R, sb, S.Mat(), false, "signs");
-            Material lm = S.Mat(Parrot.Mint);
+            seenM = S.SetMat(cave: cave);
+            S.Set(R, "works", null, false);
+            S.Set(R, "mine", seenM, false);
             for (float x = 6; x < 34; x += 6.5f)
-            {
-                S.Mesh(R, new Geo().Box(1.7f, .12f, .4f, "#e9fffa", M.At(x, 3.55f, -1.4f), .03f, 3), lm, false, "lamp");
                 lamps.Add(P2(x, 3.2f));
-            }
-
             for (int i = 0; i < 4; i++)
             {
                 Transform n = S.Node(R, 5 + i * 7.5f, fy + .55f, -.5f, "cart");
-                var q = new Geo().Box(1.8f, .85f, 1.3f, "#59666d", M.At(0, .1f, 0), .10f);
-                for (int a = -1; a <= 1; a += 2)
-                    for (int b = -1; b <= 1; b += 2)
-                        q.Cyl(.22f, .22f, .10f, 14, "#2a3136", M.At(a * .55f, -.38f, b * .75f, M.PI / 2));
-                for (int k = 0; k < 7; k++)
-                    q.Ball(.28f, .22f, .28f, k % 3 != 0 ? "#23211f" : "#caa04a", M.At(-.6f + k * .2f, .55f + k % 2 * .1f, (k % 3 - 1) * .3f), 0, 8, 6);
-                S.Mesh(n, q, S.Mat("#ffffff", .4f), false, "coal");
+                S.Set(n, "cart", null, false);
                 var pr = Add(new Parrot(S, n, 5, 1.4f));
                 pr.root.localPosition = M.V(0, 1.25f, 0);
                 carts.Add(new Cart { n = n, pr = pr, v = 2.4f });
@@ -194,6 +168,7 @@ namespace BirdsStillSing
         Sleeper Bird(float x, float y, string tint, bool toLeft, bool counts = true)
         {
             cave.Ledge(R, x, y);
+            S.Set(S.Node(R, x, y - .02f, 0, "nest"), "nest", seenM, false);
             var s = Add(new Sleeper(this, S, fx, ui, x, y, tint, toLeft ? M.PI + .5f : -.5f, counts));
             s.cave = cave;
             all.Add(s);
@@ -224,7 +199,7 @@ namespace BirdsStillSing
                 float y = cave.Floor(x[k], -26);
                 Transform n = S.Node(R, x[k], y - .05f, -.7f, "relic");
                 n.localRotation = M.XYZ(0, a[k] * 1.5f, a[k]);
-                S.Mesh(n, Props.Relic(k), rm, false);
+                S.Set(n, "relic" + k, seenM, false);
                 olds.Add(new Old { x = x[k], y = y + .7f, tag = ui.AddTag(G.content.Line("relics", k), M.V(x[k], y + (k == 4 ? 3.15f : 2.35f), -.5f), "lt", 0), lamp = fx.AddHalo(x[k], y + .6f, .6f, 1.25f, "#ffb95a", .42f) });
                 olds[k].lamp.k = 0;
             }

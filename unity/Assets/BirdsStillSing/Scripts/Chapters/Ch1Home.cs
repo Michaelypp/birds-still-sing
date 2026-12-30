@@ -12,6 +12,7 @@ namespace BirdsStillSing
         public override void Build()
         {
             Balcony(S, R, fx, cloth);
+            Add(new Flock(S, 13, M.V(3, 4.6f, -31), M.V(11, 1.1f, 5)));
             CageAndBird(null, -.85f, .86f);
             bird.root.localPosition = M.V(0, .03f + .44f, 0);
             cage.TakeApart(false);
@@ -24,7 +25,7 @@ namespace BirdsStillSing
             soft = true;
         }
 
-        /// <summary>The window at home; cloth gets the washing on the line. open: here the bars are gone and the window stands open. plain: no mug on the ledge.</summary>
+        /// <summary>The window at home; cloth gets the washing on the line. open: here the bars are gone and the window stands open. plain: no mug and no tools.</summary>
         public static void Balcony(Stage S, Transform R, Fx fx, List<Transform> cloth, float open = 99, bool plain = false)
         {
             S.Sky("#ffcf93", "#ffdcae", "#f0b07c");
@@ -36,84 +37,24 @@ namespace BirdsStillSing
             S.bloom = .75f;
             S.expo = .92f;
             S.shSize = 7.5f;
-            Props.City(S, R, win: "#fff0c8", glow: .25f);
-            Matrix4x4 I = Matrix4x4.identity;
-            var g = new Geo();
-            const string W = "#e9eee0";
-            const float half = 1.62f;
-            bool gap = open < 9;
-            for (int k = 0; k <= 22; k++)
-                if (Mathf.Abs(-8 + k * .72f - open) > half)
-                    g.Box(.07f, 9, .07f, W, M.At(-8 + k * .72f, 3, -4.1f), .02f);
-            foreach (float y in new[] { .62f, 2.9f, 5.2f })
-                if (!gap || y > 5)
-                    g.Box(17, .09f, .09f, W, M.At(0, y, -4.06f), .02f);
-                else
-                {
-                    float a = open - half, b = open + half;
-                    g.Box(a + 8.5f, .09f, .09f, W, M.At((a - 8.5f) / 2, y, -4.06f), .02f);
-                    g.Box(8.5f - b, .09f, .09f, W, M.At((b + 8.5f) / 2, y, -4.06f), .02f);
-                }
-
-            // the two halves of the open window
-            for (int s = -1; gap && s <= 1; s += 2)
-            {
-                float x = open + s * half;
-                Matrix4x4 q = M.At(x, 0, -4.1f, 0, s * -2.05f, 0);
-                g.Box(.12f, 5.2f, .12f, "#dfe5d6", M.At(x, 2.6f, -4.08f), .02f);
-                g.Box(1.6f, .10f, .09f, W, q * M.At(-s * .80f, .08f, 0), .02f);
-                g.Box(1.6f, .10f, .09f, W, q * M.At(-s * .80f, 5.1f, 0), .02f);
-                g.Box(.10f, 5.1f, .09f, W, q * M.At(-s * 1.58f, 2.6f, 0), .02f);
-                for (int k = 1; k < 3; k++)
-                    g.Box(.06f, 5.1f, .06f, W, q * M.At(-s * k * .53f, 2.6f, 0), .02f);
-            }
-
-            g.Box(18, .34f, 1.5f, "#d9c3a0", M.At(0, -.22f, -3.7f), .05f);
-            g.Box(18, 5, .3f, "#c9a883", M.At(0, -2.9f, -3.0f), .02f);
-            g.Lathe(new[] { .01f, -.14f, 1.9f, -.14f, 2.02f, -.10f, 2.05f, -.03f, 2.0f, .02f, .01f, .02f }, 60, "#8d5632", M.At(0, -.12f, 0));
-            g.Cyl(.16f, .22f, 3, 14, "#70432a", M.At(0, -3.2f, 0));
-            g.Box(26, .1f, 12, "#b98e66", M.At(0, -3.2f, 1), .01f);
-            Material m = S.Mat("#ffffff", .15f, 18);
-            S.Mesh(R, g, m, true, "window and table");
-            var pl = new Geo();
-            var r = new Rng(4);
-            Props.Pot(pl, M.At(3.1f, -.05f, -3.55f), "#b5593a", .42f, .62f);
-            for (int i = 0; i < 9; i++)
-            {
-                float x = 3.1f + r.R(-.2f, .2f), z = -3.55f + r.R(-.15f, .15f), ry = r.R(0, 6), rz = r.R(-.22f, .22f), len = r.R(1.1f, 1.9f), bend = r.R(-.12f, .12f);
-                Props.Blade(pl, M.At(x, .5f, z, 0, ry, rz), len, .085f, i % 2 == 1 ? "#5f8a4a" : "#86a85a", bend);
-            }
-
-            Props.Pot(pl, M.At(4.5f, -.05f, -3.4f), "#e8dcc2", .34f, .44f);
-            for (int i = 0; i < 26; i++)
-            {
-                float a = r.R(0, M.TAU), l = r.R(.1f, .75f), y = .55f + r.R(-.35f, .45f) - l * .25f, rx = r.R(-1, 1), ry = r.R(0, 6), rz = r.R(-1.2f, 1.2f), s = r.R(.26f, .42f);
-                Props.Leaf(pl, M.At(4.5f + M.Cos(a) * l * .7f, y, -3.4f + M.Sin(a) * l * .5f, rx, ry, rz), s, i % 3 != 0 ? "#6e9a4f" : "#a6bf63");
-            }
-
-            pl.Box(1.5f, .5f, .75f, "#f2ede2", M.At(-3.7f, .18f, -3.5f), .05f);
-            for (int i = 0; i < 24; i++)
-            {
-                float x = -4.3f + i % 8 * .17f + r.R(-.03f, .03f), z = -3.7f + i / 8 * .2f, a = r.R(-.05f, .05f), b = r.R(-.22f, .22f), c = r.R(1.05f, 1.5f), d = r.R(-.1f, .1f);
-                pl.Tube(new[] { M.V(x, .40f, z), M.V(x + a, .85f, z), M.V(x + b, c, z + d) }, q => .028f * (1.1f - q), 5, i % 3 != 0 ? "#7fae58" : "#5f9348", I);
-            }
-
+            S.Clouds("#fff3dc", .55f, 1, .5f, .3f);
+            Material w = S.SetMat(rim: "#ffe7b0", rimK: .12f);
+            S.Set(R, "home", w);
+            S.Set(R, "roofs", null, false);
+            S.Set(R, open > 9 ? "bars_shut" : "bars_open", w);
             if (!plain)
-                Props.Mug(pl, M.At(-2.15f, -.05f, -3.3f, 0, 2.4f, 0));
-            S.Mesh(R, pl, S.Mat(rim: "#ffe7b0", rimK: .3f), true, "plants");
-            S.Mesh(R, new Geo().Tube(new[] { M.V(-9, 4.75f, -2.6f), M.V(0, 4.5f, -2.6f), M.V(9, 4.75f, -2.6f) }, .022f, 5, "#7a5b40", I), m, true, "clothes line");
-            Material cm = S.Mat(rim: "#fff0d0", rimK: .25f);
-            void Hang(float x, Geo w, Material c)
+                S.Set(R, "tools", w);
+
+            // the washing swings, every piece by itself
+            Material wet = S.SetMat(rim: "#fff0d0", rimK: .25f);
+            foreach (var (x, name) in new[] { (-4.6f, "jacket"), (4.9f, "towel_red"), (6.3f, "towel_blue"), (-6.9f, "towel_gold"), (3.05f, "socks") })
             {
-                Transform q = S.Node(R, x, 4.55f + Mathf.Abs(x) * .025f, -2.6f, "washing");
-                S.Mesh(q, w, c);
+                Transform q = S.Node(R, x, 4.5f + .0031f * x * x, -2.6f, "washing");
+                S.Set(q, name, wet);
                 cloth.Add(q);
             }
 
-            Hang(-4.6f, Props.Jacket(new Geo(), M.At(0, -1.95f, 0)), cm);
-            Hang(4.9f, Props.Towel(new Geo(), M.At(0, -1.32f, 0), "#f3b9a8", "#e27d6b"), cm);
-            Hang(6.3f, Props.Towel(new Geo(), M.At(0, -1.32f, 0), "#f6f0de", "#6b9ac2"), cm);
-            Hang(-6.9f, Props.Towel(new Geo(), M.At(0, -1.32f, 0), "#ffe3a1", "#f3ad3c"), cm);
+            var r = new Rng(4);
             for (int i = 0; i < 16; i++)
                 fx.AddHalo(r.R(-6, 6), r.R(-.5f, 4.5f), r.R(-2, 3), r.R(.02f, .05f), "#ffe3ad", .35f);
         }

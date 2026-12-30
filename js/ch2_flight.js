@@ -1,7 +1,7 @@
 // 2. The first flight, sitting down.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, col3, crowd, Rng, rgb } from './engine.js';
+import { V, MESH, at, mat, node, set, ss, lerp, clamp, col3, crowd, Rng } from './engine.js';
 import { Chapter } from './chapter.js';
-import { Goose, CTOP, PERCH } from './actors.js';
+import { Goose } from './actors.js';
 export class Flight extends Chapter {
   build() {
     const { S, R } = this;
@@ -10,52 +10,31 @@ export class Flight extends Chapter {
     S.vig = 0.6;
     S.shSize = 7;
     S.drift = 0.07;
-    const g = new Geo();
-    for (let k = -2; k <= 2; k++) g.hole(3.5, 7, 0.98, 1.38, '#cfd6da', at(-0.35 + k * 3.5, 2.15, -2.7), 0.5, '#eef2f4');
-    g.box(20, 0.5, 1.4, '#aeb9c0', at(0, 6.0, -2.4), 0.1);
-    g.box(20, 1.2, 0.5, '#8d9aa4', at(0, -1.7, -2.7), 0.1);
-    g.box(24, 0.2, 12, '#4d5966', at(0, -3.1, 1), 0.02);
-    const C = '#2f4a66',
-      C2 = '#3b5c7d';
-    g.box(0.95, 6.2, 3.3, C, at(-3.15, 1.6, 0, 0, 0, 0.13), 0.3);
-    g.box(1.05, 1.6, 2.2, C2, at(-3.55, 4.2, 0, 0, 0, 0.13), 0.35);
-    g.box(5.6, 0.95, 3.5, C, at(-0.15, -0.62, 0), 0.3);
-    g.box(4.2, 0.35, 0.42, '#aab4bb', at(-0.2, 1.0, -1.95), 0.12);
-    g.box(0.9, 6.2, 3.3, C, at(4.75, 1.6, 0, 0, 0, 0.1), 0.3);
-    g.box(0.1, 1.3, 2.3, C2, at(4.26, 0.5, 0, 0, 0, 0.1), 0.04);
-    g.box(0.05, 0.9, 0.62, '#f4ead2', at(4.2, 1.0, 0.3, 0, 0, 0.08), 0.02);
-    g.box(0.06, 0.25, 0.62, '#d5533c', at(4.185, 1.2, 0.3, 0, 0, 0.08), 0.02);
-    g.box(0.12, 0.1, 2.2, '#c3ccd2', at(4.28, 2.35, 0, 0, 0, 0.1), 0.04);
-    g.lathe(
-      [
-        [1.545, 0.7],
-        [1.6, 0.7],
-        [1.61, 0.72],
-        [1.61, 0.94],
-        [1.6, 0.96],
-        [1.545, 0.96],
-      ],
-      60,
-      '#22303f',
-      at(0, 0.0, 0),
-    );
-    g.box(0.62, 0.4, 0.1, '#dfe6ea', at(-0.18, 0.83, 1.6), 0.05);
-    g.box(0.3, 0.22, 0.06, '#d5533c', at(-0.18, 0.83, 1.67), 0.03);
-    g.box(2.0, 0.24, 0.06, '#22303f', at(-2.2, 0.45, 1.1, 0, 0.6, 0.42), 0.02);
-    g.box(1.6, 0.24, 0.06, '#22303f', at(1.9, 0.42, 1.15, 0, -0.6, -0.42), 0.02);
-    mesh(R, g, mat({ spec: 0.25, gloss: 20 }));
+    this.cabin = set(R, 'cabin').material;
+    // the map in the seat in front of me: a small plane moves along the dots
+    this.map = set(R, 'cabin_map', { shadow: false }).material;
+    const a = node(R, 4.8, 1.6, 0),
+      b = node(a, -0.545, 2.0, 0);
+    a.rotation.z = 0.1;
+    b.rotation.y = -Math.PI / 2;
+    this.here = node(b, 0, 0, 0.092);
+    set(this.here, 'cabin_here', { shadow: false });
+    set(R, 'wing', { shadow: false });
+    this.nav = this.fx.halo(1.0, 1.1, -27.3, 0.9, '#ff3020', 1.6);
     this.cageAndBird({ yaw: -1.15 });
     const r = new Rng(9);
     this.cl = [];
-    const cg = new Geo().ball(1, 0.62, 0.8, '#ffffff', at(0, 0, 0), 0, 14, 10);
-    this.cm = crowd(R, cg, mat({}), 90);
+    this.cm = ['cloud_a', 'cloud_b'].map(k => crowd(R, MESH[k], mat({}), 45));
+    // most of them lie below us like a field, a few are as high as we are
     for (let i = 0; i < 90; i++) {
-      const b = Math.floor(i / 9);
+      const b = Math.floor(i / 9),
+        up = i % 6 === 0;
       this.cl.push({
         x: (b - 5) * 9 + r.r(-3.2, 3.2),
-        y: -4.5 + r.r(-1, 1.1) + (i % 3) * 0.5,
-        z: -14 - r.r(0, 22),
-        s: r.r(1.4, 3.6),
+        y: up ? r.r(-1.2, 5.5) : -4.6 + r.r(-1, 1.2) + (i % 3) * 0.6,
+        z: up ? -34 - r.r(0, 12) : -14 - r.r(0, 24),
+        s: up ? r.r(1.0, 2.6) : r.r(1.7, 3.8),
+        a: r.r(-0.4, 0.4),
       });
     }
     this.geese = [];
@@ -115,20 +94,26 @@ export class Flight extends Chapter {
     const fc = m(A[1], B[1]);
     S.fog([fc.x, fc.y, fc.z], 14, 60, 0.75);
     S.light(0, 1.5, 4.6, 5, 13, '#fff0d8', lerp(0.55, 0.85, u.stars.value));
+    const hi = m(A[1], B[1]).lerp(col3('#ffffff'), 0.55);
+    S.clouds([hi.x, hi.y, hi.z], 0.6 * (1 - 0.85 * u.stars.value), 1.3, 0.52, 0.3, 0.012);
     this.S.expo = 1;
   }
   tick(dt, t) {
-    const M = this.cm,
-      q = at();
     for (let i = 0; i < 90; i++) {
       const c = this.cl[i];
       c.x -= dt * (2.2 + (36 + c.z) * 0.05);
       if (c.x < -46) c.x += 90;
-      q.makeScale(c.s, c.s, c.s);
-      q.setPosition(c.x, c.y, c.z);
-      M.setMatrixAt(i, q);
+      this.cm[i % 2].setMatrixAt(i >> 1, at(c.x, c.y, c.z, 0, c.a, 0, c.s, c.s * 0.8, c.s));
     }
-    M.instanceMatrix.needsUpdate = true;
+    this.cm.forEach(m => (m.instanceMatrix.needsUpdate = true));
+    // the lamps come on when it gets dark
+    const n = this.S.sky.material.uniforms.stars.value,
+      u = this.h;
+    this.cabin.uniforms.uGlow.value = 0.45 + 0.75 * n;
+    this.map.uniforms.uGlow.value = 0.75 + 0.35 * n;
+    this.here.position.set(-0.55 + 1.13 * u, 0.16 + 0.75 * u * (1 - u) - 0.05 * u, 0.092);
+    this.here.rotation.z = 0.6 - 1.3 * u;
+    this.nav.k = t % 1.6 < 0.12 ? 1 : 0.08;
     this.day(this.h);
     this.lampT -= dt;
     if (this.tagE) this.tagE.a = this.ui.paE && (this.ui.cap > 1 || this.S.w < this.S.h) ? 0 : 1;
@@ -228,7 +213,9 @@ export class Flight extends Chapter {
     const H = ui.add('stat', ''),
       M = ui.add('stat', '');
     H.style.cssText = 'left:7%;top:9%';
-    M.style.cssText = 'right:16%;top:9%;text-align:right';
+    // beside the screen in the seat, not on it
+    const edge = Math.min(84, (this.S.project(V(3.98, 3.6, -1)).x / this.S.w) * 100 - 2);
+    M.style.cssText = `right:${100 - edge}%;top:9%;text-align:right`;
     const f = m => {
       m = ((m % 1440) + 1440) % 1440;
       const h = Math.floor(m / 60);

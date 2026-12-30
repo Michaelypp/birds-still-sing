@@ -17,6 +17,7 @@ namespace BirdsStillSing
         }
 
         Cave cave;
+        Material land;
         Vector2 p = new Vector2(-3, .5f), pT = new Vector2(2.4f, .9f);
         Fx.Halo halo;
         readonly List<Sleeper> mates = new List<Sleeper>();
@@ -41,6 +42,10 @@ namespace BirdsStillSing
             ring = 40;
             cave = Add(new Cave(S, new float[0][], new[] { new[] { 37f, 1, 40, 46 } }, -30, -30, 9, 30));
             cave.Build(R, true);
+            Material seen = S.SetMat(cave: cave);
+            S.Set(R, "cliff", seen, false);
+            // the land behind is there the whole time. It takes a little light to see it
+            S.Set(R, "ridges", land = S.SetMat(), false);
             bird = Add(new Canary(S, R, .84f, -.32f));
             bird.fly = 1;
             bird.fade = bird.fadeT = .12f;
@@ -52,6 +57,7 @@ namespace BirdsStillSing
             {
                 float x = cave.Edge(at[i]) + 1.0f;
                 cave.Ledge(R, x - .3f, at[i], 3.0f);
+                S.Set(S.Node(R, x, at[i] - .02f, 0, "nest"), "nest", seen, false);
                 var o = Add(new Sleeper(this, S, fx, ui, x, at[i], tint[i], -.35f));
                 o.on = true;
                 o.k = 1;
@@ -126,7 +132,10 @@ namespace BirdsStillSing
             bird.flapA = Mathf.Max(bird.flapA, .35f);
             halo.p = M.V(p.x, p.y + .2f, .2f);
             S.lamp[0].Set(p.x, p.y + .5f, 2.2f, 7, "#ffb95a", .75f);
-            float l = room;
+            // the first grey over the mountains: enough to see where one is, not yet a morning
+            float l = room, g0 = .16f + .84f * M.SS(.15f, 1.05f, sun) + .12f * M.SS(0, 300, lit);
+            S.SkyTone(M.V(.0008f + .0012f * g0, .0008f + .0016f * g0, .0018f + .0050f * g0), M.V(.0016f + .0150f * g0 * g0, .0016f + .0120f * g0 * g0, .0032f + .0290f * g0));
+            land.SetVector("_Tint", Vector3.one * (.5f + 2.6f * g0));
             phone.root.gameObject.SetActive(l > .02f);
             phone.walls.SetFloat("_Glow", l * sun * 2.4f);
             Vector3 w = Stage.W(phone.root, 0, 2.7f, .3f), q = Stage.W(phone.root, .1f, 3.0f, -.7f);

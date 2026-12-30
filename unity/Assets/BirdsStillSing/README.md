@@ -19,8 +19,11 @@
 | 难度（纸涨多快、交作业几秒、飞多快……） | 同一个文件里的 `num`，每个数字上面有说明 |
 | 第八章多久给一次指引 | `num` 里的 `hintCall`（该去的地方叫一声）、`hintLight`（一点光飞去带路）、`hintLine`（才出一句话），单位是秒，要一个比一个大；往哪儿指在 `Ch8Mine.cs` 的 `Way()` |
 | 某一章的剧情、先后、停顿 | `Scripts/Chapters/Ch1Home.cs` 到 `Ch10Back.cs` 里的 `Run()` |
-| 某一章的场景、灯光、颜色、镜头 | 同一个文件里的 `Build()` |
-| 金丝雀、笼子、学舌、桌上的东西 | `Scripts/Actors/` |
+| 某一章的灯光、天空、云、雾、镜头 | 同一个文件里的 `Build()` |
+| 场景里的东西（阳台、机舱、教室、派对的客厅、书桌、海湾、纸海、井口、矿道、悬崖、饭桌） | `Tools~/sets.py`，一个地方一个函数，看下面“改场景” |
+| 木头、布、金属、搪瓷、石头看起来什么样 | `Data/Shaders/Set.shader`，一种材料一行 |
+| 岩石的样子和发光的线 | `Data/Shaders/Rock.shader` |
+| 金丝雀、笼子、学舌、屋顶上那群鸽子 | `Scripts/Actors/` |
 | 声音 | 换掉 `Data/Sounds/` 里的 wav，名字别变 |
 | 标题、暂停、设置、台词回看 | `Scripts/Core/HudMenus.cs`；字幕、气泡、提示、乐谱在 `Hud.cs` |
 | 默认按键 | `Scripts/Core/GameInput.cs` 里的 `Usual`（玩家自己改的键在设置里，存在存档里） |
@@ -30,7 +33,20 @@
 `content.json` 改完保存，按 Play 就生效。写错了 Console 会说是第几行。
 第五章那几句实话有个规矩：`[ ]` 里的字留下来，合起来要正好是“挺好的”和 “I'm fine”。
 
-鸟的模型和所有声音是两个 Python 脚本算出来的，在 `Tools~/` 里（`models.py`、`sounds.py`）。名字带 ~ 的文件夹在 Unity 里看不到，要在资源管理器里打开。会 Python 的话改数字再跑一遍就行；不会也没关系，直接换文件。
+鸟、场景和所有声音是三个 Python 脚本算出来的，在 `Tools~/` 里（`models.py`、`sets.py`、`sounds.py`）。名字带 ~ 的文件夹在 Unity 里看不到，要在资源管理器里打开。会 Python 的话改数字再跑一遍就行；不会也没关系，声音直接换文件，场景直接往里摆自己的东西。
+
+## 改场景
+
+最简单的办法：在 Unity 里往场景里放自己的模型，放在哪儿都行，记得给它一盏灯（看下面 `World` 那一段）。
+
+想改现成的：打开 `Tools~/sets.py`，找到那个地方的函数，比如 `home()` 是阳台，`party()` 是派对的客厅。里面一行就是一样东西：
+
+```python
+s.box(1.5, 0.5, 0.75, '#f2ede2', GLAZE, x=-3.7, y=0.18, z=-3.5)   # 宽、高、深、颜色、材料、位置
+```
+
+材料有 `WOODX`（木头，纹路顺着 x）、`CLOTH`、`METAL`、`GLAZE`（搪瓷、陶瓷）、`PAPER`、`LEAF`、`STONE`、`LAMP`（自己会亮）这些，全部写在 `kit.py` 的开头。改完在这个文件夹里跑 `python sets.py home`，回到 Unity 按 Play 就能看到。
+要先装 `pip install numpy scikit-image fonttools`。角落里的阴影要一个 C 编译器（gcc 或 clang）才算得出来，没有的话一样能跑，只是角落不会变暗。
 
 ## 剧情是怎么写的
 
@@ -57,7 +73,8 @@ yield return Press("p14");                      // 出一句提示，等玩家�
 | | |
 |---|---|
 | `S.Cut(...)` / `S.To(...)` | 镜头切过去 / 慢慢移过去：位置 x y z，看向 x y z，视角 |
-| `S.Sun` `S.Sky` `S.Amb` `S.Fog` `S.lamp[0..5].Set(...)` | 太阳、天空、环境光、雾、六盏灯 |
+| `S.Sun` `S.Sky` `S.Clouds` `S.Amb` `S.Fog` `S.lamp[0..5].Set(...)` | 太阳、天空、云、环境光、雾、六盏灯 |
+| `S.Set(R, "home")` | 把 `sets.py` 里做好的一个地方摆出来 |
 | `au.Play("clang")` / `au.Note("bird", 0)` | 放一个声音 / 唱一个音（0–4） |
 | `fx.Pulse(...)` / `fx.Burst(...)` / `fx.AddHalo(...)` | 一圈光 / 一把火花 / 一团光晕（最后一个数写 3 到 4 之间就是烟） |
 | `S.swayT = 1` | 镜头开始晃，0 停下 |

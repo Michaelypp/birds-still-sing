@@ -1,7 +1,7 @@
 // 10. Home. Three birds on the window ledge, and a place between them.
-import { V, Geo, at, mat, mesh, node, ss, lerp, clamp, damp, col3 } from './engine.js';
+import { V, Geo, at, mat, mesh, node, set, ss, lerp, clamp, col3 } from './engine.js';
 import { Chapter } from './chapter.js';
-import { Canary, soft } from './actors.js';
+import { Canary } from './actors.js';
 import { balcony } from './ch1_home.js';
 import { glasses } from './ch5_call.js';
 const LEDGE = -0.05,
@@ -79,82 +79,9 @@ export class Back extends Chapter {
       w,
     );
     // dinner for four
-    const g = new Geo(),
-      bowl = (x, z, k = 1) => {
-        g.lathe(
-          soft(
-            [
-              [0.01, 0],
-              [0.12, 0],
-              [0.13, 0.03],
-              [0.24, 0.15],
-              [0.275, 0.25],
-              [0.265, 0.262],
-              [0.235, 0.2],
-              [0.01, 0.16],
-            ],
-            3,
-          ),
-          30,
-          '#f4f1e8',
-          at(x, -0.1, z, 0, 0, 0, k),
-        );
-        g.ring(0.262, 0.01, 30, 5, '#3f74ad', at(x, -0.1 + 0.222 * k, z, 0, 0, 0, k));
-        g.ball(0.225, 0.105, 0.225, '#fffaf0', at(x, -0.1 + 0.205 * k, z, 0, 0, 0, k), 0, 20, 8);
-      };
-    bowl(-1.38, -1.0);
-    bowl(-0.72, -0.58);
-    bowl(0.02, -0.44);
-    bowl(0.62, -0.86);
-    g.lathe(
-      soft(
-        [
-          [0.01, 0],
-          [0.36, 0],
-          [0.43, 0.05],
-          [0.45, 0.3],
-          [0.44, 0.36],
-        ],
-        3,
-      ),
-      34,
-      '#5d6d7c',
-      at(PX, -0.1, PZ),
-    ).ring(0.445, 0.022, 34, 6, '#7f909f', at(PX, 0.26, PZ));
-    for (const k of [-1, 1])
-      g.tube(
-        [
-          [PX + k * 0.44, 0.2, PZ],
-          [PX + k * 0.58, 0.22, PZ],
-          [PX + k * 0.58, 0.12, PZ],
-          [PX + k * 0.45, 0.1, PZ],
-        ],
-        0.024,
-        6,
-        '#39434d',
-      );
-    mesh(R, g, mat({ spec: 0.6, gloss: 40 }));
+    set(R, 'dinner');
     this.lid = node(R, PX, 0.27, PZ);
-    mesh(
-      this.lid,
-      new Geo().lathe(
-        soft(
-          [
-            [0.44, 0],
-            [0.43, 0.035],
-            [0.26, 0.095],
-            [0.06, 0.12],
-            [0.05, 0.17],
-            [0.085, 0.2],
-            [0.01, 0.215],
-          ],
-          3,
-        ),
-        34,
-        '#74879a',
-      ),
-      mat({ spec: 0.8, gloss: 50 }),
-    );
+    set(this.lid, 'lid');
     // in my place there is a phone
     this.ph = node(R, HERE, LEDGE, -3.18);
     mesh(this.ph, new Geo().box(0.46, 0.84, 0.055, '#15191f', at(0, 0.42, 0), 0.02), mat({ spec: 1.2, gloss: 60 }));

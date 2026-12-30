@@ -1,9 +1,8 @@
 // 8. The mine. There is light only where somebody has already been, and where somebody sings.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, damp, Rng, noise2, rgb, TAU, col3 } from './engine.js';
+import { V, Geo, mat, mesh, node, set, ss, lerp, clamp, damp, rgb } from './engine.js';
 import { Chapter } from './chapter.js';
 import { Canary, Cage, Parrot, PV, NOTE, MINT, PERCH } from './actors.js';
 import { Cave } from './cave.js';
-import * as P from './props.js';
 const PATH = [
   [-2, 0],
   [12, 0.3],
@@ -124,58 +123,12 @@ export class Sleeper {
     this.glim = damp(this.glim ?? 0, 0, 4, dt);
   }
 }
-export function relics(g) {
-  // abacus, typewriter, film camera, cassette, brick phone
-  const W = '#6b4326',
-    K = '#23262b';
-  g[0]
-    .box(1.9, 0.1, 0.16, W, at(0, 0.06, 0), 0.03)
-    .box(1.9, 0.1, 0.16, W, at(0, 1.1, 0), 0.03)
-    .box(0.1, 1.1, 0.16, W, at(-0.9, 0.58, 0), 0.03)
-    .box(0.1, 1.1, 0.16, W, at(0.9, 0.58, 0), 0.03)
-    .box(1.8, 0.06, 0.12, W, at(0, 0.78, 0), 0.02);
-  for (let i = 0; i < 8; i++) {
-    const x = -0.72 + i * 0.205;
-    g[0].cyl(0.012, 0.012, 1.0, 5, '#b98f5a', at(x, 0.08, 0));
-    for (let k = 0; k < 5; k++)
-      g[0].ball(0.085, 0.052, 0.085, '#8f3f24', at(x, 0.17 + k * 0.108 + ((i * 3 + k) % 4 === 0 ? 0.05 : 0), 0), 0, 9, 6);
-    g[0].ball(0.085, 0.052, 0.085, '#8f3f24', at(x, 0.92 + (i % 3) * 0.04, 0), 0, 9, 6);
-  }
-  g[1]
-    .box(1.7, 0.34, 1.2, K, at(0, 0.18, 0), 0.08)
-    .box(1.5, 0.42, 0.5, '#30353c', at(0, 0.52, -0.32), 0.1)
-    .cyl(0.13, 0.13, 1.75, 14, '#15171a', at(-0.875, 0.82, -0.36, 0, 0, -Math.PI / 2))
-    .box(1.0, 0.72, 0.02, '#efe8d6', at(0, 1.16, -0.42, -0.15), 0.005);
-  for (let r = 0; r < 3; r++)
-    for (let i = 0; i < 9; i++)
-      g[1].cyl(0.055, 0.055, 0.05, 8, '#d9cdb0', at(-0.62 + i * 0.155 + r * 0.04, 0.36 + (2 - r) * 0.035, 0.48 - (2 - r) * 0.17));
-  g[2]
-    .box(1.4, 0.85, 0.5, K, at(0, 0.44, 0), 0.07)
-    .box(1.42, 0.24, 0.52, '#b9b2a4', at(0, 0.8, 0), 0.05)
-    .cyl(0.3, 0.28, 0.38, 24, '#15171a', at(0.05, 0.42, 0.24, Math.PI / 2))
-    .cyl(0.2, 0.2, 0.05, 20, '#5a6f86', at(0.05, 0.42, 0.62, Math.PI / 2))
-    .box(0.34, 0.18, 0.3, '#b9b2a4', at(0.05, 0.98, 0), 0.04)
-    .cyl(0.07, 0.07, 0.08, 10, '#d9d2c2', at(-0.48, 0.92, 0));
-  g[3]
-    .box(1.5, 0.95, 0.2, '#d8b45a', at(0, 0.48, 0), 0.05)
-    .box(1.16, 0.42, 0.22, '#f2ead6', at(0, 0.58, 0), 0.02)
-    .box(0.62, 0.22, 0.23, K, at(0, 0.55, 0), 0.03);
-  for (const s of [-1, 1]) g[3].ring(0.085, 0.028, 14, 6, '#ffffff', at(s * 0.27, 0.55, 0.115, Math.PI / 2, 0, 0));
-  g[3].box(0.9, 0.13, 0.24, '#b78f3a', at(0, 0.1, 0), 0.02);
-  g[4]
-    .box(0.55, 1.45, 0.42, K, at(0, 0.73, 0), 0.08)
-    .box(0.36, 0.22, 0.03, '#8fb06a', at(0, 1.1, 0.21), 0.01)
-    .cyl(0.045, 0.03, 0.75, 8, '#15171a', at(0.17, 1.42, 0));
-  for (let r = 0; r < 4; r++)
-    for (let i = 0; i < 3; i++) g[4].box(0.09, 0.07, 0.03, '#d9cdb0', at(-0.12 + i * 0.12, 0.78 - r * 0.13, 0.215), 0.01);
-  return g;
-}
 export class Mine extends Chapter {
   build() {
     const { S, R } = this;
-    S.skyc('#020203', '#030303', '#020202');
+    S.skyc('#000000', '#000000', '#000000'); // as black as the rock, or one sees where the map ends
     S.amb('#0d0b0c', '#070606', 1);
-    S.fog('#020202', 24, 60, 1);
+    S.fog('#000000', 24, 60, 1);
     S.bloom = 1.05;
     S.vig = 0.55;
     S.drift = 0;
@@ -226,61 +179,14 @@ export class Mine extends Chapter {
     c.piv.scale.setScalar(0.84);
     c.piv.position.set(1, this.cave.floor(1, 0) + 3.62 * 0.84 + 0.1, -0.2);
     this.p.y = c.piv.position.y - 3.62 * 0.84 + (PERCH + 0.53) * 0.84;
-    const g = new Geo();
-    for (const z of [-1.35, 0.35]) g.box(33, 0.12, 0.12, '#8fa3aa', at(19, fy + 0.08, z), 0.03);
-    for (let x = 3; x < 35; x += 1.3) g.box(0.28, 0.1, 2.5, '#3a3230', at(x, fy, -0.5), 0.03);
-    g.box(1.2, 8.8, 5, '#48555c', at(33.6, 0.3, -0.8), 0.12);
-    for (let i = 0; i < 5; i++) g.ring(0.26, 0.05, 24, 6, '#8fa3aa', at(32.96, 2.0 - i * 0.0, -2.2 + i * 0.75, 0, 0, Math.PI / 2));
-    for (let k = 0; k < 4; k++) g.box(0.1, 0.3, 5, '#5f6f77', at(32.95, -2.6 + k * 0.42, -0.8), 0.02);
-    const sb = new Geo();
-    for (const [x, y, w] of [
-      [8, 3.0, 5.6],
-      [21.0, -2.35, 4.4],
-      [29.9, 2.2, 5.6],
-    ]) {
-      sb.box(w, 0.95, 0.12, '#142024', at(x, y, -1.6), 0.04);
-      if (y > 0)
-        for (const s of [-1, 1])
-          g.tube(
-            [
-              [x + s * 2.2, y + 0.4, -1.6],
-              [x + s * 2.2, 5.2, -1.6],
-            ],
-            0.03,
-            5,
-            '#5f6f77',
-          );
-    }
-    mesh(R, g, mat({ spec: 0.5, gloss: 26 }), { shadow: false });
-    mesh(R, sb, mat({}), { shadow: false });
+    set(R, 'works', { shadow: false });
+    set(R, 'mine', { shadow: false, cave: this.cave });
     this.lamps = [];
-    for (let x = 6; x < 34; x += 6.5) {
-      mesh(R, new Geo().box(1.7, 0.12, 0.4, '#e9fffa', at(x, 3.55, -1.4), 0.03, 3), mat({ tint: MINT }), { shadow: false });
-      this.lamps.push({ x, y: 3.2, z: -0.6, r: 10, c: '#c9fff2', k: 5.0 });
-    }
+    for (let x = 6; x < 34; x += 6.5) this.lamps.push({ x, y: 3.2, z: -0.6, r: 10, c: '#c9fff2', k: 5.0 });
     this.carts = [];
     for (let i = 0; i < 4; i++) {
-      const n = node(R, 5 + i * 7.5, fy + 0.55, -0.5),
-        q = new Geo().box(1.8, 0.85, 1.3, '#59666d', at(0, 0.1, 0), 0.1);
-      for (const [a, b] of [
-        [-0.55, -0.75],
-        [0.55, -0.75],
-        [-0.55, 0.75],
-        [0.55, 0.75],
-      ])
-        q.cyl(0.22, 0.22, 0.1, 14, '#2a3136', at(a, -0.38, b, Math.PI / 2));
-      for (let k = 0; k < 7; k++)
-        q.ball(
-          0.28,
-          0.22,
-          0.28,
-          k % 3 ? '#23211f' : '#caa04a',
-          at(-0.6 + k * 0.2, 0.55 + (k % 2) * 0.1, ((k % 3) - 1) * 0.3),
-          0,
-          8,
-          6,
-        );
-      mesh(n, q, mat({ spec: 0.4 }), { shadow: false });
+      const n = node(R, 5 + i * 7.5, fy + 0.55, -0.5);
+      set(n, 'cart', { shadow: false });
       const pr = this.obj(new Parrot(n, 5, { s: 1.4 }));
       pr.root.position.set(0, 1.25, 0);
       this.carts.push({ n, pr, v: 2.4 });
@@ -291,6 +197,7 @@ export class Mine extends Chapter {
     // sleepers
     const L = (x, y, t, o) => {
       this.cave.ledge(R, x, y);
+      set(node(R, x, y - 0.02, 0), 'nest', { shadow: false, cave: this.cave });
       return this.obj(new Sleeper(this, x, y, t, o));
     };
     const fr = this.G.save.friend;
@@ -308,8 +215,7 @@ export class Mine extends Chapter {
     this.choir.forEach((b, i) => (b.i = i));
     this.woke = 0;
     // everything that was once the newest thing
-    const rg = relics([0, 1, 2, 3, 4].map(() => new Geo())),
-      rm = mat({ spec: 0.4, gloss: 20 });
+    const rm = mat({ spec: 0.4, gloss: 20 });
     this.rel = [
       [60, 0, 0.1],
       [63.4, 1, -0.12],
@@ -320,7 +226,7 @@ export class Mine extends Chapter {
       const y = this.cave.floor(x, -26),
         n = node(R, x, y - 0.05, -0.7);
       n.rotation.set(0, a * 1.5, a);
-      mesh(n, rg[k], rm, { shadow: false });
+      set(n, 'relic' + k, { shadow: false, cave: this.cave });
       const o = {
         x,
         y: y + 0.7,

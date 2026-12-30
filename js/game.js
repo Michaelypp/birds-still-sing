@@ -1,7 +1,8 @@
 // The loop, the keys, the memory and the way from chapter to chapter.
-import { THREE, Stage, Fx, Co, V, clamp, readMeshes } from './engine.js';
+import { Stage, Fx, Co, clamp } from './engine.js';
+import { readShapes } from './unpack.js';
 import { Sound } from './audio.js';
-import { Hud, $, esc } from './ui.js';
+import { Hud, $ } from './ui.js';
 import { CHAPTERS, Title } from './chapters.js';
 import { Menus } from './menu.js';
 // what the keys do. They can be changed in the settings
@@ -297,12 +298,16 @@ export class Game {
   }
   async boot() {
     const bar = $('#load i'),
-      pr = [0, 0, 0],
-      up = () => (bar.style.width = pr[0] * 30 + pr[1] * 20 + pr[2] * 50 + '%');
-    const [content, meshes, sounds] = await Promise.all([
+      pr = [0, 0, 0, 0],
+      up = () => (bar.style.width = pr[0] * 15 + pr[3] * 15 + pr[1] * 20 + pr[2] * 50 + '%');
+    const [content, meshes, sets, sounds] = await Promise.all([
       fetch('assets/content.json').then(r => r.json()),
       bytes('assets/meshes.json', p => {
         pr[0] = p;
+        up();
+      }),
+      bytes('assets/sets.json', p => {
+        pr[3] = p;
         up();
       }),
       bytes('assets/sounds.json', p => {
@@ -314,7 +319,8 @@ export class Game {
     this.text = content.text;
     this.num = content.num;
     $('#load span').textContent = this.text.loading[this.lang];
-    readMeshes(meshes);
+    readShapes(meshes);
+    readShapes(sets);
     try {
       this.stage = new Stage(this.canvas);
     } catch (e) {

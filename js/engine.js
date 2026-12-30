@@ -44,7 +44,7 @@ export function noise2(x, y) {
   return lerp(lerp(hash2(i, j), hash2(i + 1, j), a), lerp(hash2(i, j + 1), hash2(i + 1, j + 1), a), b);
 }
 export const fbm = (x, y) => noise2(x, y) * 0.55 + noise2(x * 2.1 + 7, y * 2.1 + 3) * 0.3 + noise2(x * 4.3 + 1, y * 4.3 + 9) * 0.15;
-const s2l = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+export const s2l = c => (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
 export function rgb(h, k = 1) {
   if (Array.isArray(h)) return [h[0] * k, h[1] * k, h[2] * k];
   const n = typeof h === 'number' ? h : parseInt(h.slice(1), 16);
@@ -341,38 +341,6 @@ export class Geo {
     }
     return this;
   }
-  // a panel w x h with an oval window in it, and a rim that goes back by d
-  hole(w, h, rx, ry, col, m, d = 0.3, rim = col) {
-    const c = rgb(col),
-      c2 = rgb(rim),
-      k0 = Math.atan2(h, w),
-      A = [k0, Math.PI - k0, Math.PI + k0, TAU - k0],
-      a = [],
-      b = [],
-      e = [],
-      f = [];
-    for (let i = 0; i <= 48; i++) A.push((i / 48) * TAU);
-    A.sort((x, y) => x - y);
-    const N = A.length - 1;
-    for (let i = 0; i <= N; i++) {
-      const t = A[i],
-        C = Math.cos(t),
-        S = Math.sin(t),
-        q = 1 / Math.pow(Math.pow(Math.abs(C), 3) + Math.pow(Math.abs(S), 3), 1 / 3),
-        x = C * q * rx,
-        y = S * q * ry,
-        k = Math.min(w / 2 / Math.max(Math.abs(C), 1e-6), h / 2 / Math.max(Math.abs(S), 1e-6));
-      a.push(this.v(x, y, 0, 0, 0, 1, c, 0, m));
-      b.push(this.v(C * k, S * k, 0, 0, 0, 1, c, 0, m));
-      e.push(this.v(x, y, 0, -C, -S, 0.35, c2, 0, m));
-      f.push(this.v(x * 0.9, y * 0.93, -d, -C, -S, 0.35, c2, 0, m));
-    }
-    for (let i = 0; i < N; i++) {
-      this.quad(a[i], b[i], b[i + 1], a[i + 1]);
-      this.quad(f[i], e[i], e[i + 1], f[i + 1]);
-    }
-    return this;
-  }
   add(o, m) {
     const st = this.p.length / 3;
     for (let k = 0; k < o.p.length / 3; k++)
@@ -399,53 +367,54 @@ export class Geo {
     return g;
   }
 }
+// all shapes that come from files, by name (js/unpack.js)
 export const MESH = {};
-export function readMeshes(buf) {
-  const d = new DataView(buf);
-  let o = 4;
-  const n = d.getUint32(o, true);
-  o += 4;
-  const al = () => {
-    while (o % 4) o++;
-  };
-  for (let k = 0; k < n; k++) {
-    const nl = d.getUint8(o++);
-    let name = '';
-    for (let i = 0; i < nl; i++) name += String.fromCharCode(d.getUint8(o++));
-    const s = d.getFloat32(o, true),
-      nv = d.getUint32(o + 4, true),
-      ni = d.getUint32(o + 8, true);
-    o += 12;
-    al();
-    const G = new Geo();
-    const p = new Float32Array(nv * 3),
-      nn = new Float32Array(nv * 3),
-      c = new Float32Array(nv * 4);
-    for (let i = 0; i < nv * 3; i++, o += 2) p[i] = (d.getInt16(o, true) / 32767) * s;
-    al();
-    for (let i = 0; i < nv * 3; i++, o++) nn[i] = d.getInt8(o) / 127;
-    al();
-    for (let i = 0; i < nv * 4; i++, o++) {
-      const x = d.getUint8(o) / 255;
-      c[i] = i % 4 === 3 ? x : s2l(x);
-    }
-    const big = nv > 65535,
-      ix = big ? new Uint32Array(ni) : new Uint16Array(ni);
-    for (let i = 0; i < ni; i++) {
-      ix[i] = big ? d.getUint32(o, true) : d.getUint16(o, true);
-      o += big ? 4 : 2;
-    }
-    al();
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(nn, 3));
-    g.setAttribute('color', new THREE.BufferAttribute(c, 4));
-    g.setIndex(new THREE.BufferAttribute(ix, 1));
-    MESH[name] = g;
-  }
-}
 
 // ------------------------------------------------------------------ what every material knows
+// The grain of things, in four layers that go on for ever: r blotches, g wood, b sand, a cloth
+function grain() {
+  const N = 256,
+    d = new Uint8Array(N * N * 4),
+    hs = (x, y, px, py) => hash2(((x % px) + px) % px, (((y % py) + py) % py) + px * 57),
+    ns = (x, y, px, py) => {
+      const i = Math.floor(x),
+        j = Math.floor(y),
+        u = x - i,
+        v = y - j,
+        a = u * u * (3 - 2 * u),
+        b = v * v * (3 - 2 * v);
+      return lerp(lerp(hs(i, j, px, py), hs(i + 1, j, px, py), a), lerp(hs(i, j + 1, px, py), hs(i + 1, j + 1, px, py), a), b);
+    };
+  for (let y = 0, o = 0; y < N; y++)
+    for (let x = 0; x < N; x++, o += 4) {
+      const u = x / N,
+        v = y / N,
+        r =
+          ns(u * 5, v * 5, 5, 5) * 0.5 +
+          ns(u * 11, v * 11, 11, 11) * 0.27 +
+          ns(u * 23, v * 23, 23, 23) * 0.15 +
+          ns(u * 47, v * 47, 47, 47) * 0.08,
+        w = v + (ns(u * 3, v * 4, 3, 4) - 0.5) * 0.09,
+        g = ns(u * 2, w * 19, 2, 19) * 0.45 + ns(u * 4, w * 47, 4, 47) * 0.33 + ns(u * 9, w * 101, 9, 101) * 0.22,
+        b = ns(u * 61, v * 61, 61, 61) * 0.45 + hs(x, y, N, N) * 0.55,
+        s = u * 32,
+        t = v * 32,
+        k = (Math.floor(s) + Math.floor(t)) & 1,
+        c = Math.sin(Math.PI * ((k ? s : t) % 1)) * (0.75 + 0.25 * hs(Math.floor(s), Math.floor(t), 32, 32));
+      d[o] = 255 * clamp((r - 0.5) * 1.9 + 0.5);
+      d[o + 1] = 255 * clamp((g - 0.5) * 1.8 + 0.5);
+      d[o + 2] = 255 * b;
+      d[o + 3] = 255 * c;
+    }
+  const t = new THREE.DataTexture(d, N, N);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = THREE.LinearMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return t;
+}
 export const NL = 6,
   NP = 8;
 const arr = (n, f) => Array.from({ length: n }, f),
@@ -465,6 +434,7 @@ export const U = {
   uShTex: { value: null },
   uShM: { value: new THREE.Matrix4() },
   uShK: { value: 0 },
+  uTex: { value: grain() },
 };
 const COMMON = `
 #define NL ${NL}
@@ -474,7 +444,7 @@ const COMMON = `
   uniform vec4 uLP[NL];
   uniform vec3 uLC[NL];
   uniform vec4 uPP[NP],uPC[NP];
-  uniform sampler2D uShTex;
+  uniform sampler2D uShTex,uTex;
   uniform mat4 uShM;
   float sun(vec3 P,vec3 N){
     if(uShK<=0.) return 1.;
@@ -504,13 +474,19 @@ const COMMON = `
 const VERT =
   COMMON +
   `
-    varying vec3 vW,vN;
+    varying vec3 vW,vN,vO;
     varying vec4 vC;
     uniform float uWob,uBob;
     uniform vec2 uWobY;
     void main(){
       vec3 p=position,n=normal;
       vC=color;
+      vO=p;
+#ifdef SET
+      // leaves in the wind: the last digit says how far they go
+      float a=floor(vC.a*255.+.5),k=a-floor(a/8.)*8.;
+      if(a>79.5&&a<87.5) p.xz+=vec2(sin(uTime*1.3+p.x*1.9+p.y*1.3),cos(uTime*1.1+p.z*2.3+p.y)*.6)*.0055*k;
+#endif
       if(uWob!=0.){
         float s=sin(clamp((p.y-uWobY.x)/(uWobY.y-uWobY.x),0.,1.)*3.14159);
         p.x+=s*uWob*sin(uTime*62.);
@@ -533,15 +509,18 @@ const VERT =
 export const SHADE = `
   uniform vec3 uTint,uRim;
   uniform float uGlow,uSpec,uGloss,uMetal,uAlpha,uFade;
-  varying vec3 vW,vN;
+  varying vec3 vW,vN,vO;
   varying vec4 vC;
+  // highlight, its size, metal, a coat of glaze or varnish, light that comes through, fluff
+  float gSpec,gGloss,gMetal,gCoat,gThin,gFuzz;
+  void same(){ gSpec=uSpec; gGloss=uGloss; gMetal=uMetal; gCoat=gThin=gFuzz=0.; }
   vec3 shade(vec3 base,float glow,vec3 P,vec3 N,vec3 Vw){
     vec3 L=mix(uGnd,uSky,N.y*.5+.5),S=vec3(0.);
-    float sh=sun(P,N),w=clamp((dot(N,uSunDir)+.22)/1.22,0.,1.);
+    float to=dot(N,uSunDir),sh=sun(P,gThin>0.&&to<0.?-N:N),w=clamp((to+.22)/1.22,0.,1.);
     w=mix(w*w,w,.5);
-    L+=uSunCol*w*sh;
+    L+=uSunCol*(w+gThin*clamp(-to,0.,1.))*sh;
     vec3 H=normalize(uSunDir+Vw);
-    S+=uSunCol*sh*pow(max(dot(N,H),0.),uGloss)*uSpec*step(0.,dot(N,uSunDir));
+    S+=uSunCol*sh*pow(max(dot(N,H),0.),gGloss)*gSpec*step(0.,to);
     for(int i=0;i<NL;i++){
       vec3 q=uLP[i].xyz-P;
       float r=length(q),a=clamp(1.-r/uLP[i].w,0.,1.);
@@ -550,7 +529,7 @@ export const SHADE = `
       q/=max(r,.001);
       L+=uLC[i]*a*clamp((dot(N,q)+.4)/1.4,0.,1.);
       H=normalize(q+Vw);
-      S+=uLC[i]*a*pow(max(dot(N,H),0.),uGloss)*uSpec;
+      S+=uLC[i]*a*pow(max(dot(N,H),0.),gGloss)*gSpec;
     }
     vec3 pu=pulses(P);
     L+=pu;
@@ -564,8 +543,10 @@ export const SHADE = `
       float r=length(q),a=clamp(1.-r/uLP[i].w,0.,1.);
       env+=uLC[i]*a*a*(smoothstep(.3,.95,dot(R,q/max(r,.001)))*1.3+.12);
     }
-    c=mix(c,base*env,uMetal);
-    c+=S*mix(vec3(1.),base,uMetal);
+    c=mix(c,base*env,gMetal);
+    c+=S*mix(vec3(1.),base,gMetal);
+    c+=env*gCoat*(.035+.8*f*f*f*f);
+    c+=base*L*gFuzz*f*f;
     c+=uRim*f*f*f*(L+.15);
     c+=base*glow*uGlow;
     return c;
@@ -581,10 +562,11 @@ const FRAG =
 #ifdef DOUBLE_SIDED
       if(!gl_FrontFacing) N=-N;
 #endif
-      vec3 base=vC.rgb;
+      vec3 base=max(vC.rgb,0.);
       float g=dot(base,vec3(.3,.6,.1));
       base=mix(base,vec3(g)*vec3(.92,.97,1.05),uFade)*uTint;
-      vec3 c=shade(base,vC.a,vW,N,Vw);
+      same();
+      vec3 c=shade(base,max(vC.a,0.),vW,N,Vw);
       gl_FragColor=vec4(fog(c,vW),uAlpha);
     }
   `;
@@ -613,6 +595,89 @@ export function mat(o = {}) {
   });
   return m;
 }
+// The sets (Tools~/sets.py): one shape per scene. vC.a says what a piece is made of, the numbers are in Tools~/kit.py
+const FSET =
+  COMMON +
+  SHADE +
+  `
+#ifdef MEM
+    uniform sampler2D uMem;
+    uniform vec4 uMemR;
+#endif
+    void main(){
+      vec3 N=normalize(vN),Vw=normalize(cameraPosition-vW);
+      float a=floor(vC.a*255.+.5),id=floor(a/8.),k=a-id*8.;
+      vec3 g=abs(cross(dFdx(vO),dFdy(vO))); // which way this piece looks
+      vec2 q=g.x>g.y&&g.x>g.z?vO.zy:g.y>g.z?vO.xz:vO.xy,u1=q*.23,u2=q*1.1;
+      if(id>.5&&id<3.5){ // wood: along the grain, and across
+        float al=id<1.5?vO.x:id<2.5?vO.y:vO.z;
+        vec2 o=id<1.5?vO.yz:id<2.5?vO.xz:vO.xy,go=id<1.5?g.yz:id<2.5?g.xz:g.xy;
+        float ac=go.x>go.y?o.y:o.x,nc=go.x>go.y?o.x:o.y;
+        u1=vec2(al*.11+nc*.37,ac*.42+nc*.21);
+      }
+      if(id>15.5&&id<16.5){ u1=q*.043+uTime*vec2(.004,.002); u2=mat2(.8,.6,-.6,.8)*q*.171-uTime*vec2(.006,.009); }
+      if(id>4.5&&id<5.5) u2=q*2.4;
+      vec4 A=texture2D(uTex,u1),B=texture2D(uTex,u2);
+      vec3 b=max(vC.rgb,0.); // at the rim of a shape the colour is guessed, and may come out below nothing
+      float h=0.,glow=0.;
+      gSpec=.04; gGloss=14.; gMetal=gCoat=gThin=gFuzz=0.;
+      if(id<.5) b*=.94+.12*A.r;
+      else if(id<3.5){ b*=.73+.54*A.g; gSpec=.05+.07*k; gGloss=10.+8.*k; gCoat=.06*k; h=A.g*.010; }              // wood
+      else if(id<4.5){ b*=.88+.18*A.r+.12*(B.b-.5); h=(B.b*.5+A.r)*.016; }                                       // plaster
+      else if(id<5.5){ b*=.86+.22*B.a; gFuzz=.4; gSpec=0.; h=B.a*.004; }                                         // cloth
+      else if(id<6.5){ b*=.94+.12*A.r; gSpec=.5; gGloss=38.; gCoat=.25; }                                        // painted metal
+      else if(id<7.5){ b*=.84+.32*A.g; gSpec=1.; gGloss=55.; gMetal=.85; }                                       // bare metal
+      else if(id<8.5){ b*=.98+.04*A.r; gSpec=1.; gGloss=90.; gCoat=.8; }                                         // glaze
+      else if(id<9.5){ b*=.95+.10*B.b; gSpec=0.; gThin=.25; }                                                    // paper
+      else if(id<10.5){ b*=.86+.28*A.r; gSpec=.2; gGloss=22.; gThin=.9; }                                        // leaves
+      else if(id<11.5){ gSpec=2.; gGloss=150.; gCoat=1.; }                                                       // glass
+      else if(id<12.5){ b*=.60+.80*B.b; gSpec=0.; gFuzz=.6; h=B.b*.02; }                                         // carpet
+      else if(id<13.5){ b*=.97+.06*B.b; gSpec=.28; gGloss=18.; gCoat=.2; h=B.b*.0025; }                           // leather, plastic
+      else if(id<14.5){ b*=mix(vec3(1.),mix(vec3(.55,.42,.36),vec3(1.5,1.45,1.35),step(.5,A.r)),smoothstep(.62,.70,B.b)*.6); gSpec=.3; gGloss=30.; gCoat=.2; } // stone with chips
+      else if(id<15.5){ glow=.25+.25*k; gSpec=1.4; gGloss=110.; gCoat=.5; }                                      // a screen
+      else if(id<16.5){ N=normalize(N+vec3((A.r-.5)*.30+(B.r-.5)*.34,0.,(A.b-.5)*.10+(B.r-.5)*.30)); gSpec=2.5; gGloss=160.; gCoat=1.; } // water
+      else if(id<24.5) glow=exp2(k*.62-1.4);                                                                     // a lamp
+      else glow=1.7*smoothstep(-.25,.25,sin(uTime*(.031+.012*k)+k*2.1)+.6);                                      // windows at night: now and then somebody goes to bed
+      vec3 X=dFdx(vW),Y=dFdy(vW),r1=cross(Y,N),r2=cross(N,X);
+      float hx=dFdx(h),hy=dFdy(h),d=dot(X,r1);
+      N=normalize(abs(d)*N-sign(d)*(hx*r1+hy*r2)+N*1e-9);
+      vec3 c=shade(b*uTint,glow,vW,N,Vw);
+#ifdef MEM
+      // in the mine: what has been seen stays faintly visible, like the rock behind it
+      c+=b*vec3(1.,.55,.16)*texture2D(uMem,(vW.xy-uMemR.xy)/uMemR.zw).r*(.10+.22*clamp(dot(N,normalize(vec3(-.3,.5,.8))),0.,1.));
+#endif
+      gl_FragColor=vec4(fog(c,vW),uAlpha);
+    }
+  `;
+// o.cave: the cave whose memory it shares
+export function setMat(o = {}) {
+  const m = mat(o);
+  m.defines = { SET: 1 };
+  m.fragmentShader = FSET;
+  if (o.cave) {
+    m.defines.MEM = 1;
+    m.uniforms.uMem = o.cave.m.uniforms.uMem;
+    m.uniforms.uMemR = o.cave.m.uniforms.uMemR;
+  }
+  return m;
+}
+// light that hangs in the air: colours only, added to what is behind them
+export function beamMat(k = 1) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.OneFactor,
+    blendDst: THREE.OneFactor,
+    uniforms: { ...U, uK: { value: k } },
+    vertexShader:
+      'varying vec4 vC; varying vec3 vW; void main(){ vC=color; vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }',
+    fragmentShader:
+      'varying vec4 vC; varying vec3 vW; uniform sampler2D uTex; uniform float uK,uTime; void main(){ gl_FragColor=vec4(max(vC.rgb,0.)*uK*(.55+.9*texture2D(uTex,vW.xy*.05+uTime*vec2(.004,-.003)).r),1.); }',
+  });
+}
 // rock: black until somebody sings. The light runs along contour lines (vertex alpha is the height) and what has been seen stays faintly visible (uMem)
 const FROCK =
   COMMON +
@@ -621,16 +686,24 @@ const FROCK =
     uniform sampler2D uMem;
     uniform vec4 uMemR;
     uniform vec3 uGold;
-    uniform float uFreq,uLine;
+    uniform float uFreq,uLine,uRough;
     // vertex colour: r brightness, g 1 where there is air in front of it and 0 inside the rock, b distance to the edge (.5 = on it), a contour height
     void main(){
       vec3 N=normalize(vN),Vw=normalize(cameraPosition-vW);
+      same();
       float air=smoothstep(.35,.75,vC.g);
-      vec3 base=vec3(1.,.82,.72)*vC.r*uTint;
-      float h=vC.a*uFreq,fw=max(fwidth(h),1e-4),f=abs(fract(h-.5)-.5)/fw,ln=(1.-smoothstep(.55,1.7,f))*clamp(1.6-fw*1.5,.12,1.);
+      vec2 o=vO.xy/12.;
+      vec4 A=textureLod(uTex,o,2.4);
+      // close up it is broken stone in layers: how high it is here, a little to the right, a little higher up
+      vec2 u=vO.xy*.36,w=vec2(vO.x*.045+A.r*.03,vO.y*.17+A.r*.11),e=vec2(.007,0.);
+      vec4 B=texture2D(uTex,u);
+      float C=texture2D(uTex,w).g,crack=smoothstep(.02,.10,abs(B.r-.5));
+      N=normalize(N-vec3(texture2D(uTex,u+e).r-B.r,texture2D(uTex,u+e.yx).r-B.r+(texture2D(uTex,w+e.yx).g-C)*.22,0.)*4.5*air);
+      vec3 base=vec3(1.,.82,.72)*max(vC.r,0.)*uTint*(.16+.62*A.r+.42*C+.22*B.b)*(.62+.38*crack);
+      float h=vC.a*uFreq+(A.r-.5)*uRough,fw=max(fwidth(h),1e-4),f=abs(fract(h-.5)-.5)/fw,ln=(1.-smoothstep(.55,1.7,f))*clamp(1.6-fw*1.5,.12,1.);
       float f5=abs(fract(h/5.-.5)-.5)/(fw/5.);
       ln=max(ln*.62,(1.-smoothstep(.8,2.2,f5))*clamp(1.6-fw*.4,.2,1.))*air;
-      float eb=abs(vC.b-.5),ew=max(fwidth(vC.b),1e-4),edge=vC.b<.01?0.:(1.-smoothstep(1.2,3.2,eb/ew))*clamp(vC.g*3.,0.,1.);
+      float eb=abs(vC.b-.5+(A.r-.5)*.09*step(.01,vC.b)),ew=max(fwidth(vC.b),1e-4),edge=vC.b<.01?0.:(1.-smoothstep(1.2,3.2,eb/ew))*clamp(vC.g*3.,0.,1.);
       vec3 pu=pulses(vW);
       vec2 q=(vW.xy-uMemR.xy)/uMemR.zw;
       float m=(q.x<0.||q.y<0.||q.x>1.||q.y>1.)?0.:texture2D(uMem,q).r;
@@ -671,6 +744,7 @@ export function rockMat(o = {}) {
       uGold: { value: col3(o.gold ?? '#ffb54a') },
       uFreq: { value: o.freq ?? 2 },
       uLine: { value: o.line ?? 0.9 },
+      uRough: { value: o.rough ?? 1 },
     },
   });
 }
@@ -689,6 +763,8 @@ export function mesh(parent, geo, m, o = {}) {
   if (parent) parent.add(k);
   return k;
 }
+// one of the sets, and the material it is seen in
+export const set = (parent, name, o = {}) => mesh(parent, MESH[name], setMat(o), o);
 export function crowd(parent, geo, m, n, o = {}) {
   const g = geo instanceof Geo ? geo.build() : geo,
     k = new THREE.InstancedMesh(g, m, n);
@@ -857,6 +933,8 @@ export class Stage {
           glowC: { value: V(0, 0, 0) },
           stars: { value: 0 },
           sharp: { value: 1 },
+          cl: { value: V4() },
+          cq: { value: V4(1, 0.5, 0.25, 0.004) },
         },
         vertexShader: 'varying vec2 q; void main(){ q=position.xy; gl_Position=vec4(position.xy,1.,1.); }',
         fragmentShader:
@@ -866,6 +944,7 @@ export class Stage {
             uniform vec3 top,mid,bot,glowD,glowC;
             uniform mat4 inv;
             uniform float stars,sharp;
+            uniform vec4 cl,cq; // clouds: colour and how many, then size, cover, softness, speed
             float h3(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
             void main(){
               vec4 w=inv*vec4(q,1.,1.);
@@ -874,6 +953,13 @@ export class Stage {
               vec3 c=y>0.?mix(mid,top,1.-exp(-y*3.2*sharp)):mix(mid,bot,1.-exp(y*3.2*sharp));
               float g=max(dot(d,glowD),0.);
               c+=glowC*(pow(g,9.)*.35+pow(g,90.)*.6+smoothstep(.9992,.9996,g)*4.);
+              if(cl.w>0.){
+                vec2 u=vec2(d.x*.34,d.y*1.25)/max(-d.z,.25)*cq.x+vec2(uTime*cq.w,0.);
+                float n=texture2D(uTex,u).r*.55+texture2D(uTex,u*2.7+.4).r*.30+texture2D(uTex,u*6.3+.7).r*.15;
+                float up=texture2D(uTex,u+vec2(0.,.035)).r*.55+texture2D(uTex,u*2.7+vec2(.4,.49)).r*.30+.075;
+                float k=smoothstep(cq.y,cq.y+cq.z,n)*smoothstep(-.01,.05,d.y)*cl.w;
+                c=mix(c,cl.rgb*(.62+.38*clamp(.5+(n-up)*5.,0.,1.)*2.)+glowC*pow(g,14.)*.25,k);
+              }
               if(stars>0.){
                 vec3 s=d*90.;
                 vec3 i=floor(s);
@@ -926,6 +1012,13 @@ export class Stage {
     u.glowC.value.set(0, 0, 0);
     u.stars.value = 0;
     u.sharp.value = 1;
+    u.cl.value.set(0, 0, 0, 0);
+  }
+  clouds(c, k, size = 1, cover = 0.5, soft = 0.25, speed = 0.002) {
+    const q = rgb(c),
+      u = this.sky.material.uniforms;
+    u.cl.value.set(q[0], q[1], q[2], k);
+    u.cq.value.set(size, cover, soft, speed);
   }
   sun(dir, col, k, sh = 1) {
     U.uSunDir.value.set(dir[0], dir[1], dir[2]).normalize();

@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace BirdsStillSing
 {
-    /// <summary>The sculpted birds (Data/meshes.bytes): body, head, wings, beak, eye, legs, crowd, heron, goose.</summary>
+    /// <summary>The sculpted birds (Data/meshes.bytes): body, head, wings, beak, eye, legs, crowd, heron, goose. And the places (Data/sets.bytes): one shape for every scene.</summary>
     public static class MeshLib
     {
         static Dictionary<string, Mesh> all;
@@ -13,19 +13,27 @@ namespace BirdsStillSing
         public static Mesh Get(string name)
         {
             if (all == null || all.Count == 0 || !all[name])
-                Load();
+            {
+                all = new Dictionary<string, Mesh>();
+                for (int i = 0; i < 256; i++)
+                    lin[i] = i <= 10 ? i / 255f / 12.92f : Mathf.Pow((i / 255f + .055f) / 1.055f, 2.4f);
+                Load("meshes");
+                Load("sets");
+            }
+
             return all[name];
         }
 
-        static float Lin(float c)
+        static readonly float[] lin = new float[256];
+
+        static short Two(byte[] b, int o)
         {
-            return c <= .04045f ? c / 12.92f : Mathf.Pow((c + .055f) / 1.055f, 2.4f);
+            return (short)(b[o] | b[o + 1] << 8);
         }
 
-        static void Load()
+        static void Load(string file)
         {
-            all = new Dictionary<string, Mesh>();
-            byte[] b = Files.Get<TextAsset>("meshes").bytes;
+            byte[] b = Files.Get<TextAsset>(file).bytes;
             int o = 4, n = BitConverter.ToInt32(b, o);
             o += 4;
             for (int k = 0; k < n; k++)
@@ -42,17 +50,17 @@ namespace BirdsStillSing
                 var c = new List<Vector4>(nv);
                 var t = new int[ni];
                 for (int i = 0; i < nv; i++, o += 6)
-                    p[i] = new Vector3(BitConverter.ToInt16(b, o), BitConverter.ToInt16(b, o + 2), BitConverter.ToInt16(b, o + 4)) * (s / 32767f);
+                    p[i] = new Vector3(Two(b, o), Two(b, o + 2), Two(b, o + 4)) * (s / 32767f);
                 Pad(ref o);
                 for (int i = 0; i < nv; i++, o += 3)
                     q[i] = new Vector3((sbyte)b[o], (sbyte)b[o + 1], (sbyte)b[o + 2]).normalized;
                 Pad(ref o);
                 for (int i = 0; i < nv; i++, o += 4)
-                    c.Add(new Vector4(Lin(b[o] / 255f), Lin(b[o + 1] / 255f), Lin(b[o + 2] / 255f), b[o + 3] / 255f));
+                    c.Add(new Vector4(lin[b[o]], lin[b[o + 1]], lin[b[o + 2]], b[o + 3] / 255f));
                 bool big = nv > 65535;
                 for (int i = 0; i < ni; i++)
                 {
-                    t[i] = big ? BitConverter.ToInt32(b, o) : BitConverter.ToUInt16(b, o);
+                    t[i] = big ? BitConverter.ToInt32(b, o) : b[o] | b[o + 1] << 8;
                     o += big ? 4 : 2;
                 }
 

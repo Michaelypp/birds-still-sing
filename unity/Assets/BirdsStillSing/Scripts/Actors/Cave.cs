@@ -92,13 +92,27 @@ namespace BirdsStillSing
             int nx = Mathf.RoundToInt((x1 - x0) / Cell), ny = Mathf.RoundToInt((y1 - y0) / Cell), W = nx + 1;
             var dd = new float[W * (ny + 1)];
             var zz = new float[W * (ny + 1)];
+            var ee = new float[W * (ny + 1)];
             var left = new float[W * (ny + 1)];
+            var at = new Vector2[W * (ny + 1)];
             var g = new Geo();
             Matrix4x4 I = Matrix4x4.identity;
             for (int j = 0; j <= ny; j++)
                 for (int i = 0; i <= nx; i++)
                 {
-                    float x = x0 + i * Cell, y = y0 + j * Cell, d = dd[j * W + i] = D(x, y), n = M.Noise2(x * .42f + 9, y * .42f + 2) * 1.5f + M.Noise2(x * 1.3f, y * 1.3f + 7) * .55f, back = -3.0f - M.SS(0, 3.2f, -d) * 2.2f + n * .9f, front = 1.9f + Mathf.Min(d * .28f, 1.6f) + n * .5f;
+                    float x = x0 + i * Cell, y = y0 + j * Cell, d = dd[j * W + i] = D(x, y);
+                    // the edge of a cliff is seen against the sky: its points move onto one smooth line
+                    if (cliff && d < -.4f && d > -1.7f)
+                    {
+                        Vector2 q = Grad(x, y) * (.4f + d);
+                        x -= q.x;
+                        y -= q.y;
+                        d = -.4f;
+                    }
+
+                    at[j * W + i] = new Vector2(x, y);
+                    ee[j * W + i] = d;
+                    float n = M.Noise2(x * .42f + 9, y * .42f + 2) * 1.5f + M.Noise2(x * 1.3f, y * 1.3f + 7) * .55f, back = -3.0f - M.SS(0, 3.2f, -d) * 2.2f + n * .9f, front = 1.9f + Mathf.Min(d * .28f, 1.6f) + n * .5f;
                     zz[j * W + i] = M.Lerp(back, front, M.SS(-.55f, .75f, d));
                 }
 
@@ -106,9 +120,9 @@ namespace BirdsStillSing
                 for (int i = 0; i <= nx; i++)
                 {
                     int k = j * W + i;
-                    float z = zz[k], zx = (zz[k + (i < nx ? 1 : 0)] - zz[k - (i > 0 ? 1 : 0)]) / (2 * Cell), zy = (zz[k + (j < ny ? W : 0)] - zz[k - (j > 0 ? W : 0)]) / (2 * Cell), l = M.Hypot(zx, zy, 1), x = x0 + i * Cell, y = y0 + j * Cell, b = .55f + .6f * M.Noise2(x * .8f, y * .8f + 3);
-                    float f = left[k] = fade ? 1 - M.SS(x1 - 13, x1 - 3, x + (M.Noise2(x * .45f, y * .45f + 70) - .5f) * 9) : 1, e = M.Clamp(dd[k] * .25f + .5f, .02f, .98f);
-                    g.Vert(x, y, z, -zx / l, -zy / l, 1 / l, new Vector3(.085f * b * f, (1 - M.SS(-.1f, .5f, dd[k])) * f, e), z * .62f + dd[k] * .22f + M.Noise2(x * .2f, y * .2f + 11) * 1.2f, I);
+                    float z = zz[k], zx = (zz[k + (i < nx ? 1 : 0)] - zz[k - (i > 0 ? 1 : 0)]) / (2 * Cell), zy = (zz[k + (j < ny ? W : 0)] - zz[k - (j > 0 ? W : 0)]) / (2 * Cell), l = M.Hypot(zx, zy, 1), x = at[k].x, y = at[k].y, b = .55f + .6f * M.Noise2(x * .8f, y * .8f + 3);
+                    float f = left[k] = fade ? 1 - M.SS(x1 - 13, x1 - 3, x + (M.Noise2(x * .45f, y * .45f + 70) - .5f) * 9) : 1, e = M.Clamp(ee[k] * .25f + .5f, .02f, .98f);
+                    g.Vert(x, y, z, -zx / l, -zy / l, 1 / l, new Vector3(.085f * b * f, (1 - M.SS(-.1f, .5f, ee[k])) * f, e), z * .62f + ee[k] * .22f + M.Noise2(x * .2f, y * .2f + 11) * 1.2f, I);
                 }
 
             for (int j = 0; j < ny; j++)
@@ -116,7 +130,7 @@ namespace BirdsStillSing
                 {
                     int a = j * W + i;
                     float lo = Mathf.Min(Mathf.Min(dd[a], dd[a + 1]), Mathf.Min(dd[a + W], dd[a + W + 1]));
-                    if (lo > 4.5f || cliff && lo < -.62f || fade && left[a] + left[a + 1] + left[a + W] + left[a + W + 1] < .08f)
+                    if (lo > 4.5f || cliff && lo < -1.3f || fade && left[a] + left[a + 1] + left[a + W] + left[a + W + 1] < .08f)
                         continue;
                     g.Quad(a, a + 1, a + W + 1, a + W);
                 }
@@ -132,6 +146,14 @@ namespace BirdsStillSing
             m = S.Rock(1.9f, 1, tex);
             m.SetVector("_MemR", new Vector4(x0, y0, x1 - x0, y1 - y0));
             S.Mesh(parent, g, m, false, "Rock");
+        }
+
+        /// <summary>Lets something else in the mine stay visible in the same way as the rock.</summary>
+        public void Share(Material q)
+        {
+            q.SetTexture("_Mem", tex);
+            q.SetVector("_MemR", new Vector4(x0, y0, x1 - x0, y1 - y0));
+            q.SetFloat("_MemK", 1);
         }
 
         /// <summary>What a ring has touched is remembered.</summary>

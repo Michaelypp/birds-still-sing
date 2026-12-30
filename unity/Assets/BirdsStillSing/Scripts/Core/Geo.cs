@@ -410,35 +410,6 @@ namespace BirdsStillSing
             return (q[b * 2] - q[a * 2]) * (q[c * 2 + 1] - q[a * 2 + 1]) - (q[b * 2 + 1] - q[a * 2 + 1]) * (q[c * 2] - q[a * 2]);
         }
 
-        /// <summary>A panel with an oval window in it, and a rim that goes back by d.</summary>
-        public Geo Hole(float w, float h, float rx, float ry, string col, Matrix4x4 m, float d, string rim)
-        {
-            Vector3 cc = M.Rgb(col), c2 = M.Rgb(rim);
-            float k0 = Mathf.Atan2(h, w);
-            var A = new List<float> { k0, Mathf.PI - k0, Mathf.PI + k0, M.TAU - k0 };
-            for (int k = 0; k <= 48; k++)
-                A.Add(k / 48f * M.TAU);
-            A.Sort();
-            int N = A.Count - 1;
-            int[] a = new int[N + 1], b = new int[N + 1], e = new int[N + 1], f = new int[N + 1];
-            for (int k = 0; k <= N; k++)
-            {
-                float t = A[k], C = Mathf.Cos(t), S = Mathf.Sin(t), q = 1f / Mathf.Pow(Mathf.Pow(Mathf.Abs(C), 3) + Mathf.Pow(Mathf.Abs(S), 3), 1f / 3f), x = C * q * rx, y = S * q * ry, r = Mathf.Min(w / 2 / Mathf.Max(Mathf.Abs(C), 1e-6f), h / 2 / Mathf.Max(Mathf.Abs(S), 1e-6f));
-                a[k] = Vert(x, y, 0, 0, 0, 1, cc, 0, m);
-                b[k] = Vert(C * r, S * r, 0, 0, 0, 1, cc, 0, m);
-                e[k] = Vert(x, y, 0, -C, -S, .35f, c2, 0, m);
-                f[k] = Vert(x * .90f, y * .93f, -d, -C, -S, .35f, c2, 0, m);
-            }
-
-            for (int k = 0; k < N; k++)
-            {
-                Quad(a[k], b[k], b[k + 1], a[k + 1]);
-                Quad(f[k], e[k], e[k + 1], f[k + 1]);
-            }
-
-            return this;
-        }
-
         public Mesh Build(string name = "geo")
         {
             var g = new Mesh { name = name };

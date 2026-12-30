@@ -1,6 +1,5 @@
-import { V, Geo, at, mat, mesh, node, rad } from './engine.js';
+import { MESH, beamMat, mesh, node, set } from './engine.js';
 import { Chapter } from './chapter.js';
-import { NOTE, PERCH } from './actors.js';
 import { Home } from './ch1_home.js';
 import { Flight } from './ch2_flight.js';
 import { Classroom } from './ch3_class.js';
@@ -27,7 +26,8 @@ export class Title extends Chapter {
     S.shSize = 6;
     S.shAt.set(1.9, 1.5, 0);
     const root = node(R, 1.9, 0, 0);
-    mesh(R, new Geo().plane(60, 40, '#4a3222', at(0, -0.1, 0, -Math.PI / 2)), mat({ spec: 0.2, gloss: 12 }));
+    set(R, 'title');
+    mesh(R, MESH.title_light, beamMat(), { shadow: false, order: 40 });
     this.cageAndBird({ parent: root, yaw: -1.05 });
     this.bird.sleep = 1;
     if (S.cam.aspect < 1) S.cut(1.9, 4.1, 11.2, 1.9, 3.75, 0, 28);

@@ -21,7 +21,8 @@ namespace BirdsStillSing
             S.shSize = 6;
             S.shAt = M.V(1.9f, 1.5f, 0);
             Transform root = S.Node(R, 1.9f, 0, 0);
-            S.Mesh(R, new Geo().Plane(60, 40, "#4a3222", M.At(0, -.1f, 0, -M.PI / 2)), S.Mat("#ffffff", .2f, 12));
+            S.Set(R, "title");
+            S.Beam(R, "title_light");
             CageAndBird(root, -1.05f);
             bird.sleep = 1;
             if (S.w < S.h)

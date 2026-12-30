@@ -11,7 +11,8 @@ namespace BirdsStillSing
     {
         struct Sheet
         {
-            public float x, y, z, a, tx, tz, f;
+            public float x, y, z, a, tx, tz, f, s;
+            public int kind, i;
         }
 
         class Plane
@@ -22,15 +23,23 @@ namespace BirdsStillSing
             public Hud.Tag name;
         }
 
+        struct Swimmer
+        {
+            public Transform n;
+            public float x, z, ry, rx, rz;
+        }
+
         class Drop
         {
             public Vector3 p;
         }
 
-        const int N = 1420;
+        const int N = 1780, Wide = 45, Deep = 32;
         readonly Sheet[] p = new Sheet[N];
-        CrowdMesh paper;
-        Transform floor;
+        readonly CrowdMesh[] paper = new CrowdMesh[3];
+        readonly Vector3[] wp = new Vector3[Wide * Deep], wn = new Vector3[Wide * Deep];
+        Mesh water;
+        readonly List<Swimmer> swims = new List<Swimmer>();
         Mesh plane;
         readonly Material[] planeM = new Material[5];
         readonly List<Plane> fly = new List<Plane>();
@@ -57,36 +66,53 @@ namespace BirdsStillSing
             S.Sky("#1a2430", "#5c6a74", "#27323c");
             S.Amb("#9fb0bd", "#59636e", .82f);
             S.Sun(-.45f, .70f, .42f, "#ffe9cf", 1.35f, .9f);
-            S.Fog("#5f6e79", 11, 34, .96f);
+            S.Fog("#5f6e79", 11, 66, .95f);
+            S.Clouds("#93a2ad", .85f, 1.1f, .40f, .42f, .006f);
             S.bloom = .7f;
             S.vig = .6f;
             S.shSize = 8;
             S.drift = .09f;
             S.lamp[0].Set(0, 1.6f, 1.4f, 5, "#ffc46a", .45f);
-            // one sheet of paper, many times
-            var sh = new Geo().Plane(.92f, 1.26f, "#f6f3ec", M.At(0, 0, 0, -M.PI / 2), 0, 3, 4, (x, y) => M.Sin(x * 2.4f) * .045f + y * y * .05f);
-            for (int i = 0; i < 7; i++)
-                sh.Plane(i == 0 ? .36f : .62f - i % 3 * .09f, i == 0 ? .055f : .024f, i == 0 ? "#5b6672" : "#a9b1b8", M.At(i == 0 ? -.14f : -(i % 3) * .045f, .052f, -.44f + i * .115f + (i > 0 ? .05f : 0), -M.PI / 2));
-            Mesh sm = sh.Build("sheet");
-            S.Keep(sm);
-            paper = S.Crowd(sm, S.Mat("#ffffff", .1f, 10, twoSided: true), N);
+            // letters, CVs, envelopes. Near us they lie close together, far away they are bigger and fewer
+            Material pm = S.Mat("#ffffff", .1f, 10, twoSided: true);
+            string[] kind = { "letter", "cv", "envelope" };
+            int[] full = new int[3];
+            for (int k = 0; k < 3; k++)
+                paper[k] = S.Crowd(MeshLib.Get(kind[k]), pm, new[] { 920, 500, 360 }[k]);
             var r = new Rng(17);
             for (int i = 0; i < N; i++)
             {
-                bool near = i < 420, mid = i < 720;
-                var q = new Sheet();
-                q.x = near ? r.R(-5.5f, 5.5f) : mid ? r.R(-7, 7) : r.R(-17, 17);
-                q.z = near ? r.R(-4, 5) : mid ? r.R(4.5f, 11.5f) : r.R(-22, 5);
+                bool near = i < 420, mid = i < 720, far = i >= 1330;
+                int k = i % 15 < 8 ? 0 : i % 15 < 12 ? 1 : 2;
+                while (full[k] >= paper[k].n)
+                    k = (k + 1) % 3;
+                var q = new Sheet { kind = k, i = full[k]++, s = far ? 1.9f : 1 };
+                q.x = near ? r.R(-5.5f, 5.5f) : mid ? r.R(-7, 7) : far ? r.R(-34, 34) : r.R(-17, 17);
+                q.z = near ? r.R(-4, 5) : mid ? r.R(4.5f, 11.5f) : far ? r.R(-40, -20) : r.R(-22, 5);
+                float c = r.R(.80f, 1.02f);
                 q.y = r.R(-.16f, .12f);
                 q.a = r.R(0, 6.28f);
                 q.tx = r.R(-.34f, .34f);
                 q.tz = r.R(-.34f, .34f);
                 p[i] = q;
-                float c = r.R(.80f, 1.02f);
-                paper.Tint(i, M.V(c, c * .995f, c * r.R(.95f, 1)));
+                paper[k].Tint(q.i, M.V(c, c * .995f, c * r.R(.95f, 1)));
             }
 
-            floor = S.Mesh(R, new Geo().Plane(80, 60, "#c9ced0", M.At(0, 0, 0, -M.PI / 2)), S.Mat(twoSided: true), false, "paper below");
+            // the water under them, that is paper too
+            water = new Geo().Plane(88, 62, "#aeb8bf", Matrix4x4.identity, 0, Wide - 1, Deep - 1).Build("water");
+            water.MarkDynamic();
+            S.Keep(water);
+            S.Mesh(R, water, S.Mat(twoSided: true), false);
+            Waves(0);
+            water.bounds = new Bounds(Vector3.zero, Vector3.one * 400);
+            // offices stand in it, their furniture swims
+            S.Set(R, "offices", null, false);
+            Swims("sea_cabinet", -7.6f, -4.6f, .5f, -.35f, .10f, 1);
+            Swims("sea_chair", 7.4f, -5.6f, -.6f, .15f, .55f, 1);
+            Swims("sea_box", 5.4f, -15, -.35f, -.2f, -.28f, 1.05f);
+            Swims("sea_phone", 5.9f, 2.7f, -.5f, .06f, -.12f, 1);
+            Swims("sea_cabinet", -15, -17, -.7f, .4f, -.5f, 1.05f);
+            Swims("sea_chair", -11.5f, -10.5f, 1.2f, -.5f, -1.1f, 1);
             CageAndBird(null, -.9f);
             bird.fade = bird.fadeT = .85f;
             cage.TakeApart(true);
@@ -169,9 +195,32 @@ namespace BirdsStillSing
             dy.Set(ui.T("a_days"), days < 30 ? "<color=#ff8a66>" + s + "</color>" : s);   // 还能合法待业
         }
 
+        // calm round the cage, a swell further out
         float Surface(float x, float z, float t)
         {
-            return lv + (M.Noise2(x * .45f + t * .22f, z * .45f - t * .1f) - .5f) * .55f + M.Sin(x * .6f + t * .7f) * .06f;
+            float far = M.SS(6.5f, 24, M.Hypot(x, z * .9f)), near = lv + (M.Noise2(x * .45f + t * .22f, z * .45f - t * .1f) - .5f) * .55f + M.Sin(x * .6f + t * .7f) * .06f;
+            return far <= 0 ? near : near + far * (M.Sin(x * .21f + z * .1f + t * .45f) * .62f + M.Sin(z * .33f - x * .07f - t * .38f) * .52f + (M.Noise2(x * .16f + 9, z * .16f + t * .12f) - .5f) * 1.7f);
+        }
+
+        void Waves(float t)
+        {
+            for (int i = 0; i < wp.Length; i++)
+            {
+                float x = -44 + i % Wide * 2, z = 16 - i / Wide * 2, y = Surface(x, z, t);
+                wp[i] = new Vector3(x, y - .30f, z);
+                wn[i] = new Vector3(y - Surface(x + .8f, z, t), .8f, y - Surface(x, z + .8f, t)).normalized;
+            }
+
+            water.vertices = wp;
+            water.normals = wn;
+        }
+
+        void Swims(string name, float x, float z, float ry, float rx, float rz, float s)
+        {
+            Transform n = S.Node(R, x, 0, z, "furniture");
+            n.localScale = Vector3.one * s;
+            S.Set(n, name);
+            swims.Add(new Swimmer { n = n, x = x, z = z, ry = ry, rx = rx, rz = rz });
         }
 
         /// <summary>One of the sheets near the cage is thrown up.</summary>
@@ -185,21 +234,29 @@ namespace BirdsStillSing
         protected override void Each(float dt, float t)
         {
             lv = M.Lerp(lv, lvT, Mathf.Min(1, dt * 2.2f));
-            floor.localPosition = M.V(0, lv - .30f, 0);
+            Waves(t);
+            for (int i = 0; i < swims.Count; i++)
+            {
+                Swimmer f = swims[i];
+                float y = Surface(f.x, f.z, t), a = Surface(f.x + 1, f.z, t) - y, b = Surface(f.x, f.z + 1, t) - y;
+                f.n.localPosition = M.V(f.x, y - .15f + M.Sin(t * .8f + i * 2) * .08f, f.z);
+                f.n.localRotation = M.XYZ(f.rx - b * .6f + M.Sin(t * .6f + i) * .04f, f.ry, f.rz + a * .6f + M.Sin(t * .7f + i * 1.7f) * .05f);
+            }
+
             for (int i = 0; i < N; i++)
             {
                 Sheet q = p[i];
                 float y = Surface(q.x, q.z, t) + q.y;
                 if (q.f <= 0)
                 {
-                    paper.Set(i, M.At(q.x, y, q.z, q.tx, q.a, q.tz));
+                    paper[q.kind].Set(q.i, M.At(q.x, y, q.z, q.tx, q.a, q.tz, q.s));
                     continue;
                 }
 
                 q.f -= dt * 1.1f;
                 p[i].f = q.f;
                 float k = Mathf.Max(0, q.f), k1 = Mathf.Min(1, k);
-                paper.Set(i, M.At(q.x + M.Sin(t * 1.7f + i) * .5f * k1, y + k * 3.2f, q.z, q.tx + M.Sin(t * 3 + i) * .7f * k1, q.a + k * 2, q.tz + M.Cos(t * 2.3f + i) * .7f * k1));
+                paper[q.kind].Set(q.i, M.At(q.x + M.Sin(t * 1.7f + i) * .5f * k1, y + k * 3.2f, q.z, q.tx + M.Sin(t * 3 + i) * .7f * k1, q.a + k * 2, q.tz + M.Cos(t * 2.3f + i) * .7f * k1, q.s));
             }
 
             for (int i = fly.Count - 1; i >= 0; i--)
@@ -575,7 +632,8 @@ namespace BirdsStillSing
             S.Sky("#0b1220", "#22344c", "#141d2a");
             S.stars = .8f;
             S.To(.5f, 6.3f, 12.5f, .2f, 3.35f, 0, 32, 1.1f);
-            S.Fog("#24364d", 11, 34, .96f);
+            S.Fog("#24364d", 11, 66, .95f);
+            S.Clouds("#41587a", .5f, 1.1f, .46f, .4f, .004f);
             S.Amb("#5b708f", "#2b3648", .9f);
             S.Sun(-.45f, .70f, .42f, "#cfe0ff", .8f, .9f);
             S.lamp[0].Set(0, 4.2f, 1.4f, 6, "#ffc46a", .8f);

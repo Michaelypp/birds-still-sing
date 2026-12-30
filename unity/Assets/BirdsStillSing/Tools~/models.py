@@ -126,10 +126,10 @@ def cr(p):
     d=c_body(p); d=smin(d,cap(p,(-.36,-.13,0),(-.98,-.36,0),.05,.085),.05); d=np.minimum(d,c_head(p-L(.19,.27,0))); q=p.copy(); q[...,2]=np.abs(q[...,2]); d=smin(d,ell(q,(-.12,-.02,.29),(.30,.17,.08),rz=16),.04); return d
 def cr_col(v,n):
     x,y,z=v.T; base=mix(L(.98,.97,.94)[None],L(.80,.80,.80)[None],ss(-.1,.35,y-.3*x)); wing=ss(.27,.31,np.abs(z)+.02)*ss(.2,.0,x)*ss(.16,.08,y); return np.c_[mix(base,L(.62,.62,.64)[None],wing*.8),np.zeros(len(v))]
-cb=mesh(cr,(-1.12,-.48,-.44),(.56,.92,.44),30,cr_col,'c0')
+cb=mesh(cr,(-1.12,-.48,-.44),(.56,.92,.44),19,cr_col,'c0')
 hd=(.19,.27,0); bb=mesh(lambda p: np.minimum(beak(1)(p),beak(-1)(p)),(-.05,-.08,-.08),(.17,.08,.08),12,lambda v,n: np.tile(np.r_[hexc('#f0a060'),0],(len(v),1)),'c1')
 ee=mesh(lambda p: sph(p,(0,0,0),.058),(-.075,)*3,(.075,)*3,7,lambda v,n: np.tile(np.r_[hexc('#15120f'),0],(len(v),1)),'c2')
-lg=mesh(legs,(-.10,-.55,-.24),(.22,-.28,.24),18,lambda v,n: np.tile(np.r_[hexc('#d08a58'),0],(len(v),1)),'c3')
+lg=mesh(legs,(-.10,-.55,-.24),(.22,-.28,.24),13,lambda v,n: np.tile(np.r_[hexc('#d08a58'),0],(len(v),1)),'c3')
 out.append(merge([cb,moved(bb,L(*hd)+L(.29,.13,0)),moved(ee,L(*hd)+L(.215,.20,.165)),moved(ee,L(*hd)+L(.215,.20,-.165)),lg],'crowd'))
 # ---------------------------------------------------------------- professor: a heron
 G1,G2,G3=hexc('#8fa3ad'),hexc('#dfe6e6'),hexc('#3c4a56')

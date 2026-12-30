@@ -21,7 +21,8 @@ namespace BirdsStillSing
             public Hud.Tag tag;
         }
 
-        Transform top, well;
+        Transform top, well, timber;
+        Flock birds;
         Material rock;
         readonly List<Cap> caps = new List<Cap>();
         readonly Transform[] walls = new Transform[5];
@@ -71,36 +72,11 @@ namespace BirdsStillSing
             S.shSize = 8;
             S.drift = .1f;
             top = S.Node(R, 0, 0, 0, "above ground");
-            var g = new Geo();
-            const string W = "#3a2c25";
             Matrix4x4 I = Matrix4x4.identity;
-            Func<float, float> half = y => M.Lerp(4.6f, .9f, (y + 4) / 11.6f);
-            for (int s = -1; s <= 1; s += 2)
-            {
-                g.Tube(new[] { M.V(s * 4.6f, -4, -1.2f), M.V(s * .9f, 7.6f, -1.2f) }, .16f, 8, W, I).Tube(new[] { M.V(s * 4.6f, -4, 1.6f), M.V(s * .9f, 7.6f, .4f) }, .16f, 8, W, I);
-                for (int k = 0; k < 4; k++)
-                {
-                    float y = -2 + k * 2.4f, x = half(y);
-                    g.Tube(new[] { M.V(s * x, y, -1.2f), M.V(s * x, y, 1.3f) }, .07f, 6, W, I);
-                }
-            }
-
-            for (int k = 1; k < 4; k++)
-            {
-                float y = 1.8f + k * 1.9f, x = half(y);
-                g.Tube(new[] { M.V(-x, y, -1.2f), M.V(x, y, -1.2f) }, .09f, 6, W, I);
-            }
-
-            g.Ring(.75f, .07f, 32, 8, "#6b5443", M.At(0, 7.4f, .1f, M.PI / 2));
-            for (int k = 0; k < 6; k++)
-            {
-                float a = k / 6f * M.TAU;
-                g.Tube(new[] { M.V(0, 7.4f, .1f), M.V(M.Cos(a) * .75f, 7.4f + M.Sin(a) * .75f, .1f) }, .03f, 5, "#6b5443", I);
-            }
-
-            g.Lathe(new[] { 4.05f, -5.2f, 4.05f, -4.02f, 4.25f, -4.0f, 34, -4.0f }, 64, "#4a3b30", I);
-            S.Mesh(top, g, S.Mat("#ffffff", .15f), true, "headframe");
-            S.Mesh(top, new Geo().Slab(new[] { -40, 0, -30, 4.5f, -21, 2.4f, -12, 6.4f, -3, 3.0f, 8, 5.6f, 17, 2.8f, 27, 6.0f, 40, 0 }, .4f, "#5a4338", M.At(0, -5, -26)), S.Mat(), false, "hills");
+            S.Set(top, "pit");
+            timber = S.Set(top, "pit_well", null, false);
+            S.Set(top, "hills", null, false);
+            birds = Add(new Flock(S, 11, M.V(-4, 9.5f, -34), M.V(13, 1.6f, 6), .7f, .3f, 9, "#6a4a48"));
             var q = new Geo();
             const int A = 72, B = 60;
             for (int j = 0; j <= B; j++)
@@ -138,6 +114,7 @@ namespace BirdsStillSing
             {
                 walls[k] = S.Node(R, 0, -100, -3.4f, "wall " + k);
                 Wall(S, walls[k], (ROUND - 12 * k) % ROUND, 12, rock, 22);
+                S.Set(walls[k], "shaft" + k, null, false);
             }
 
             S.Cut(.9f, 2.2f, 13.5f, .5f, 1.9f, 0, 33);
@@ -148,6 +125,10 @@ namespace BirdsStillSing
         void Dusk(float k)
         {
             S.Sky("#7f9fce", "#ffb27a", "#a86a58", 1 - k * .55f);
+            S.Clouds("#ffcfae", .75f * (1 - k * .6f), 1.1f, .47f, .3f, .003f);
+            // the sun goes down between the mountains
+            S.glowDir = M.V(-.3f, .115f, -1);
+            S.glowCol = M.Rgb("#ff9a50", 1.15f * (1 - k));
             S.Sun(-.6f, .34f, -.55f, "#ffb070", 2.2f * (1 - k), .9f);
             S.Amb("#b48f8a", "#6a4a42", M.Lerp(.85f, .05f, k));
             S.Fog(k > .5f ? "#050404" : "#e09a78", 14, 60, k > .5f ? .9f : .75f);
@@ -188,7 +169,7 @@ namespace BirdsStillSing
                 }
 
             deep += vy * dt;
-            top.localPosition = M.V(0, deep, 0);
+            top.localPosition = birds.at = M.V(0, deep, 0);
             if (vy > .1f && M.Rnd() < dt * 6)
                 cage.Kick((M.Rnd() - .5f) * .02f);
             for (int k = 0; k < 5; k++)
@@ -268,6 +249,7 @@ namespace BirdsStillSing
             yield return CutTo(() =>
             {
                 well.gameObject.SetActive(false);
+                timber.gameObject.SetActive(false);
                 S.Cut(.6f, 1.9f, 12.4f, .4f, 1.7f, 0, 33);
                 S.drift = .1f;
             });

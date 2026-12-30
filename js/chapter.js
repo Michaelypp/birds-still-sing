@@ -1,5 +1,5 @@
 // What all chapters share: somebody sings, somebody listens, somebody has to sing it back.
-import { V, clamp, lerp, ss, node } from './engine.js';
+import { V } from './engine.js';
 import { Canary, Cage, NOTE, PERCH } from './actors.js';
 export class Chapter {
   constructor(G) {

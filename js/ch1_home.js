@@ -1,9 +1,9 @@
 // 1. The parents build the cage, one bar for every thing they gave up. The five bars are the five notes.
-import { V, Geo, at, mat, mesh, node, rad, TAU, ss, Rng } from './engine.js';
+import { V, node, set, Rng } from './engine.js';
 import { Chapter } from './chapter.js';
-import { NOTE, CTOP } from './actors.js';
-import * as P from './props.js';
-// o.open: here the bars are gone and the window stands open. o.plain: no mug on the ledge
+import { Flock } from './flock.js';
+import { CTOP } from './actors.js';
+// o.open: here the bars are gone and the window stands open. o.plain: no mug and no tools
 export function balcony(ch, o = {}) {
   const { S, R } = ch;
   S.skyc('#ffcf93', '#ffdcae', '#f0b07c');
@@ -15,120 +15,29 @@ export function balcony(ch, o = {}) {
   S.bloom = 0.75;
   S.expo = 0.92;
   S.shSize = 7.5;
-  P.city(R, { win: '#fff0c8', glow: 0.25 });
-  const g = new Geo(); // window, ledge, table
-  const op = o.open ?? 99,
-    hw = 1.62;
-  for (let x = -8; x <= 8.01; x += 0.72) if (Math.abs(x - op) > hw) g.box(0.07, 9, 0.07, '#e9eee0', at(x, 3, -4.1), 0.02);
-  for (const y of [0.62, 2.9, 5.2])
-    if (op > 9 || y > 5) g.box(17, 0.09, 0.09, '#e9eee0', at(0, y, -4.06), 0.02);
-    else {
-      const a = op - hw,
-        b = op + hw;
-      g.box(a + 8.5, 0.09, 0.09, '#e9eee0', at((a - 8.5) / 2, y, -4.06), 0.02);
-      g.box(8.5 - b, 0.09, 0.09, '#e9eee0', at((b + 8.5) / 2, y, -4.06), 0.02);
-    }
-  if (op < 9)
-    for (const s of [-1, 1]) {
-      const X = op + s * hw,
-        q = at(X, 0, -4.1, 0, s * -2.05, 0);
-      g.box(0.12, 5.2, 0.12, '#dfe5d6', at(X, 2.6, -4.08), 0.02);
-      for (const [x, y, w, h] of [
-        [-s * 0.8, 0.08, 1.6, 0.1],
-        [-s * 0.8, 5.1, 1.6, 0.1],
-        [-s * 1.58, 2.6, 0.1, 5.1],
-      ])
-        g.box(w, h, 0.09, '#e9eee0', q.clone().multiply(at(x, y, 0)), 0.02);
-      for (let k = 1; k < 3; k++) g.box(0.06, 5.1, 0.06, '#e9eee0', q.clone().multiply(at(-s * k * 0.53, 2.6, 0)), 0.02);
-    }
-  g.box(18, 0.34, 1.5, '#d9c3a0', at(0, -0.22, -3.7), 0.05);
-  g.box(18, 5, 0.3, '#c9a883', at(0, -2.9, -3.0), 0.02);
-  g.lathe(P_table(), 60, '#8d5632', at(0, -0.12, 0));
-  g.cyl(0.16, 0.22, 3, 14, '#70432a', at(0, -3.2, 0));
-  g.box(26, 0.1, 12, '#b98e66', at(0, -3.2, 1), 0.01);
-  const m = mat({ spec: 0.15, gloss: 18 });
-  mesh(R, g, m);
-  const pl = new Geo(),
-    r = new Rng(4);
-  P.pot(pl, at(3.1, -0.05, -3.55), '#b5593a', 0.42, 0.62);
-  for (let i = 0; i < 9; i++)
-    P.blade(
-      pl,
-      at(3.1 + r.r(-0.2, 0.2), 0.5, -3.55 + r.r(-0.15, 0.15), 0, r.r(0, 6), r.r(-0.22, 0.22)),
-      r.r(1.1, 1.9),
-      0.085,
-      i % 2 ? '#5f8a4a' : '#86a85a',
-      r.r(-0.12, 0.12),
-    );
-  P.pot(pl, at(4.5, -0.05, -3.4), '#e8dcc2', 0.34, 0.44);
-  for (let i = 0; i < 26; i++) {
-    const a = r.r(0, TAU),
-      l = r.r(0.1, 0.75);
-    P.leaf(
-      pl,
-      at(
-        4.5 + Math.cos(a) * l * 0.7,
-        0.55 + r.r(-0.35, 0.45) - l * 0.25,
-        -3.4 + Math.sin(a) * l * 0.5,
-        r.r(-1, 1),
-        r.r(0, 6),
-        r.r(-1.2, 1.2),
-      ),
-      r.r(0.26, 0.42),
-      i % 3 ? '#6e9a4f' : '#a6bf63',
-    );
-  }
-  pl.box(1.5, 0.5, 0.75, '#f2ede2', at(-3.7, 0.18, -3.5), 0.05);
-  for (let i = 0; i < 24; i++) {
-    const x = -4.3 + (i % 8) * 0.17 + r.r(-0.03, 0.03),
-      z = -3.7 + Math.floor(i / 8) * 0.2;
-    pl.tube(
-      [
-        [x, 0.4, z],
-        [x + r.r(-0.05, 0.05), 0.85, z],
-        [x + r.r(-0.22, 0.22), r.r(1.05, 1.5), z + r.r(-0.1, 0.1)],
-      ],
-      t => 0.028 * (1.1 - t),
-      5,
-      i % 3 ? '#7fae58' : '#5f9348',
-    );
-  }
-  if (!o.plain) P.mug(pl, at(-2.15, -0.05, -3.3, 0, 2.4, 0));
-  mesh(R, pl, mat({ rim: '#ffe7b0', rimK: 0.3 }));
-  const line = new Geo().tube(
-    [
-      [-9, 4.75, -2.6],
-      [0, 4.5, -2.6],
-      [9, 4.75, -2.6],
-    ],
-    0.022,
-    5,
-    '#7a5b40',
-  );
-  mesh(R, line, m);
+  S.clouds('#fff3dc', 0.55, 1, 0.5, 0.3);
+  const w = { rim: '#ffe7b0', rimK: 0.12 };
+  set(R, 'home', w);
+  set(R, 'roofs', { shadow: false });
+  set(R, o.open == null ? 'bars_shut' : 'bars_open', w);
+  if (!o.plain) set(R, 'tools', w);
+  // the washing swings, every piece by itself
   ch.cloth = [];
-  const cm = mat({ rim: '#fff0d0', rimK: 0.25 });
-  const hang = (x, f) => {
-    const n = node(R, x, 4.55 + Math.abs(x) * 0.025, -2.6),
-      q = new Geo();
-    f(q);
-    mesh(n, q, cm);
+  for (const [x, name] of [
+    [-4.6, 'jacket'],
+    [4.9, 'towel_red'],
+    [6.3, 'towel_blue'],
+    [-6.9, 'towel_gold'],
+    [3.05, 'socks'],
+  ]) {
+    const n = node(R, x, 4.5 + 0.0031 * x * x, -2.6);
+    set(n, name, { rim: '#fff0d0', rimK: 0.25 });
     ch.cloth.push(n);
-  };
-  hang(-4.6, q => P.jacket(q, at(0, -1.95, 0)));
-  hang(4.9, q => P.towel(q, at(0, -1.32, 0), '#f3b9a8', '#e27d6b'));
-  hang(6.3, q => P.towel(q, at(0, -1.32, 0), '#f6f0de', '#6b9ac2'));
-  hang(-6.9, q => P.towel(q, at(0, -1.32, 0), '#ffe3a1', '#f3ad3c'));
+  }
+  ch.pigeons = ch.obj(new Flock(R, 13, [3, 4.6, -31], [11, 1.1, 5]));
+  const r = new Rng(4);
   for (let i = 0; i < 16; i++) ch.fx.halo(r.r(-6, 6), r.r(-0.5, 4.5), r.r(-2, 3), r.r(0.02, 0.05), '#ffe3ad', 0.35);
 }
-const P_table = () => [
-  [0.01, -0.14],
-  [1.9, -0.14],
-  [2.02, -0.1],
-  [2.05, -0.03],
-  [2.0, 0.02],
-  [0.01, 0.02],
-];
 export class Home extends Chapter {
   build() {
     balcony(this);

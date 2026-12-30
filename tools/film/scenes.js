@@ -518,7 +518,7 @@ export const SCENES = {
     bars: 3,
     warm: 0,
     pre(d, c) {
-      c.well.visible = false;
+      c.well.visible = c.rings.visible = false;
       c.dusk(1);
       c.deep = 34;
       c.vy = 6.4;

@@ -12,6 +12,10 @@ namespace BirdsStillSing
         Canary mum;
         float lit, litT, buzz, mint, dim, dimT, talkT, ear;
         bool falling, heavy;
+        Transform wheel;
+        Material water;
+        Fx.Halo tower;
+        readonly Fx.Halo[] airplane = new Fx.Halo[2], cars = new Fx.Halo[9];
         /// <summary>True while the player may sing anything he likes, for tests.</summary>
         public bool Recording => recording;
 
@@ -20,46 +24,33 @@ namespace BirdsStillSing
             S.Sky("#0a1326", "#172440", "#0a0f1c");
             S.Amb("#3a5078", "#22243a", .95f);
             S.Sun(-.55f, .55f, -.55f, "#8fb0ee", 1.05f, .9f);
-            S.Fog("#111b30", 14, 50, .9f);
+            S.Fog("#141f38", 18, 170, .92f);
+            S.Clouds("#2c3d62", .55f, 1.1f, .48f, .35f, .0015f);
             S.bloom = .9f;
             S.vig = .62f;
             S.shSize = 7;
             S.drift = .08f;
             S.lamp[0].Set(1, 4.2f, 6.5f, 12, "#c9d8ff", .62f);
-            Props.City(S, R, 11, "#ffd28a", new[] { "#2a3a5e", "#324672", "#26345a" }, .34f, 1.9f, -10, 1.25f);
-            var g = new Geo();
-            for (int k = -4; k <= 4; k++)
-                g.Box(.16f, 9, .2f, "#28324a", M.At(k * 3.3f - .5f, 3, -3.6f), .03f);
-            g.Box(30, .2f, .2f, "#28324a", M.At(-.5f, 5.3f, -3.6f), .03f);
-            g.Box(30, .4f, 1.0f, "#33405c", M.At(-.5f, -.1f, -3.5f), .06f);
-            g.Box(30, 5, .2f, "#222c42", M.At(-.5f, -2.8f, -3.2f), .02f);
-            g.Box(13.5f, .22f, 4.6f, "#4a3a38", M.At(.8f, -.22f, .1f), .06f);
-            var r = new Rng(3);
-            string[] book = { "#7a4a4a", "#4a627a", "#7a6c4a", "#5b4a7a" };
-            for (int i = 0; i < 6; i++)
-            {
-                float w = 1.7f - r.R(0, .2f), x = -4.4f + r.R(-.05f, .05f), a = r.R(-.12f, .12f);
-                g.Box(w, .17f, 1.25f, book[i % 4], M.At(x, -.02f + i * .175f, -.5f, 0, a, 0), .03f);
-            }
-
-            Props.Mug(g, M.At(-4.35f, 1.03f, -.45f, 0, .7f, 0), "#e8e4da", "#5a78a0");
-            g.Lathe(new[] { .01f, 0, .34f, 0, .42f, .30f, .44f, .42f, .40f, .42f, .37f, .30f, .01f, .28f }, 26, "#d9593c", M.At(-2.7f, -.11f, 1.35f));
-            g.Box(.52f, .02f, .03f, "#cfa26a", M.At(-2.7f, .34f, 1.35f, 0, .5f, .12f), .005f);
-            g.Box(.52f, .02f, .03f, "#cfa26a", M.At(-2.68f, .36f, 1.42f, 0, .3f, .10f), .005f);
-            S.Mesh(R, g, S.Mat("#ffffff", .3f, 24), true, "desk and window");
+            S.Set(R, "dorm");
+            // a town by the sea. A wheel turns there, a light looks for ships, cars go home
+            S.Set(R, "bay", null, false);
+            wheel = S.Node(R, 4.6f, .4f, -46, "wheel");
+            S.Set(wheel, "bay_wheel", null, false);
+            water = S.Beam(R, "bay_light");
+            tower = fx.AddHalo(-21.5f, -.4f, -49.6f, 2.4f, "#fff0c0", 1.2f);
+            airplane[0] = fx.AddHalo(0, 0, 0, .34f, "#ff5040", 1.6f);
+            airplane[1] = fx.AddHalo(0, 0, 0, .26f, "#ffffff", 1.4f);
+            for (int i = 0; i < cars.Length; i++)
+                cars[i] = fx.AddHalo(0, 0, 0, .32f, i % 3 != 0 ? "#ff6a50" : "#ffe6b0", 1.1f);
+            Transform coat = S.Node(R, 8.75f, 5.05f, -3.05f, "it came along");
+            coat.localRotation = M.XYZ(0, 0, .03f);
+            S.Set(coat, "jacket");
             CageAndBird(null, -.5f);
             bird.fade = bird.fadeT = .62f;
             ph = new Phone(S, R, 4.35f, -.08f, .55f);
             ph.root.localRotation = M.XYZ(0, -.38f, 0);
             mum = Add(ph.mum);
             S.Cut(1.7f, 2.35f, 13.2f, 1.75f, 1.72f, 0, 31);
-            string[] col = { "#ffcf8a", "#ff9f6a", "#8ac6ff" };
-            for (int i = 0; i < 24; i++)
-            {
-                float x = r.R(-14, 14), y = r.R(-2, 7), z = -r.R(16, 30), s = r.R(.25f, .7f);
-                fx.AddHalo(x, y, z, s, col[i % 3], .22f, 1);
-            }
-
             soft = true;
         }
 
@@ -92,6 +83,7 @@ namespace BirdsStillSing
             talkT -= dt;
             ear = Mathf.Max(0, ear - dt * .8f);
             lit = M.Lerp(lit, litT, Mathf.Min(1, dt * 4));
+            Outside(t);
             float l = lit;
             ph.glass.gameObject.SetActive(l < .5f);
             ph.room.gameObject.SetActive(l >= .5f);
@@ -110,6 +102,24 @@ namespace BirdsStillSing
             }
             else
                 ph.root.localRotation = M.XYZ(0, -.38f, 0);
+        }
+
+        void Outside(float t)
+        {
+            wheel.localRotation = M.XYZ(0, 0, t * .07f);
+            water.SetFloat("_K", .8f + .2f * M.Sin(t * .9f));
+            tower.k = Mathf.Pow(Mathf.Max(0, M.Sin(t * .8f)), 24) * 1.6f + .06f;
+            float fl = t * .9f % 90, b = t % 1.3f;
+            for (int i = 0; i < 2; i++)
+                airplane[i].p = M.V(38 - fl * .95f + i * .5f, 13.5f + fl * .05f, -90);
+            airplane[0].k = b > .65f && b < .75f ? 1 : .25f;
+            airplane[1].k = b < .08f ? 1 : 0;
+            for (int i = 0; i < cars.Length; i++)
+            {
+                float x = Mathf.Repeat(i * 17 + (i % 3 != 0 ? 2.6f : -2.2f) * t, 150) - 62;
+                cars[i].p = M.V(x, -4.9f, -52.2f);
+                cars[i].k = x > -13 && x < 9 ? 0 : 1;
+            }
         }
 
         Vector3 MumPos()

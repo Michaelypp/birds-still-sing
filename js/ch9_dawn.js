@@ -1,7 +1,7 @@
 // 9. There is nothing out there for the light to fall on. Sing anyway.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, damp, Rng, noise2, rgb } from './engine.js';
+import { V, node, set, ss, clamp, damp, Rng } from './engine.js';
 import { Chapter } from './chapter.js';
-import { Canary, Parrot, NOTE, MINT } from './actors.js';
+import { Canary, Parrot, NOTE } from './actors.js';
 import { Cave } from './cave.js';
 import { Sleeper } from './ch8_mine.js';
 import { makePhone } from './ch5_call.js';
@@ -18,6 +18,9 @@ export class Dawn extends Chapter {
     this.cave = new Cave([], [[37, 1, 40, 46]], [-30, -30, 9, 30]);
     this.cave.build(R, 0.5, true);
     this.obj(this.cave);
+    set(R, 'cliff', { shadow: false, cave: this.cave });
+    // the land behind is there the whole time. It takes a little light to see it
+    this.land = set(R, 'ridges', { shadow: false }).material;
     this.bird = this.obj(new Canary(R, { s: 0.84, yaw: -0.32 }));
     this.bird.fly = 1;
     this.bird.fade = this.bird.fadeT = 0.12;
@@ -39,6 +42,7 @@ export class Dawn extends Chapter {
     this.mates = at9.slice(0, n).map(([y, t]) => {
       const x = this.cave.edge(y) + 1.0;
       this.cave.ledge(R, x - 0.3, y, 3.0);
+      set(node(R, x, y - 0.02, 0), 'nest', { shadow: false, cave: this.cave });
       const o = this.obj(new Sleeper(this, x, y, t, { yaw: -0.35 }));
       o.on = true;
       o.k = 1;
@@ -125,7 +129,13 @@ export class Dawn extends Chapter {
     this.halo.p.set(p.x, p.y + 0.2, 0.2);
     S.light(0, p.x, p.y + 0.5, 2.2, 7, '#ffb95a', 0.75);
     const l = this.room,
-      sun = this.sun;
+      sun = this.sun,
+      // the first grey over the mountains: enough to see where one is, not yet a morning
+      g = 0.16 + 0.84 * ss(0.15, 1.05, sun) + 0.12 * ss(0, 300, this.lit),
+      u = S.sky.material.uniforms;
+    u.top.value.set(0.0008 + 0.0012 * g, 0.0008 + 0.0016 * g, 0.0018 + 0.005 * g);
+    u.mid.value.set(0.0016 + 0.015 * g * g, 0.0016 + 0.012 * g * g, 0.0032 + 0.029 * g);
+    this.land.uniforms.uTint.value.setScalar(0.5 + 2.6 * g);
     this.phone.p.visible = l > 0.02;
     this.phone.wm.uniforms.uGlow.value = l * sun * 2.4;
     const w = this.phone.p.localToWorld(V(0, 2.7, 0.3)),

@@ -1,5 +1,5 @@
 // Everything that is written on the screen. The Unity version has a class with the same methods (Hud.cs).
-import { clamp, lerp, V } from './engine.js';
+import { clamp } from './engine.js';
 const $ = s => document.querySelector(s),
   mk = (t, c, h) => {
     const e = document.createElement(t);

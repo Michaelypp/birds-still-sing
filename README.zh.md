@@ -16,7 +16,7 @@
 
 | | |
 | --- | --- |
-| ![第 14 周的教室：一只金丝雀，隔壁笼子里一台青绿色的机器，别的座位上全是带屏幕的蛋，到处是 A+](docs/media/class-zh.jpg) | ![紫色灯光里的派对，每只鸟都挂在自己的笼子里，有一只递过来一个红杯子](docs/media/party-zh.jpg) |
+| ![第 14 周的教室：一只金丝雀，隔壁笼子里一台青绿色的机器，别的座位上全是带屏幕的蛋，到处是 A+](docs/media/class-zh.jpg) | ![紫色灯光里的派对，每只鸟都挂在自己的笼子里，有一只在讲笑话，一半的词是涂黑的](docs/media/party-zh.jpg) |
 | ![夜里的视频电话。说出去的话，字一个个往下掉，只剩：挺好的](docs/media/call-zh.jpg) | ![纸淹到了笼子的一半，上面漂着一句句客气话](docs/media/sea-zh.jpg) |
 | ![电梯往下走，路过一个个已经没有了的职业](docs/media/shaft-zh.jpg) | ![漆黑的矿井。一圈光从鸟身上散出去，把岩石画了出来](docs/media/mine-zh.jpg) |
 
@@ -60,6 +60,7 @@
 ```sh
 python3 -m http.server             # 在 localhost:8000 玩
 python3 tools/web.py               # 在 Unity 里改了字以后，把它们搬到浏览器版
+python3 tools/web.py --shapes      # 改了 models.py 或 sets.py 以后，把鸟和场景搬到浏览器版
 node tools/play.mjs                # 自动玩家把十章从头玩到尾，中英文各一遍
 node tools/play.mjs --touch        # 在手机大小的屏幕上只用一根手指，再玩一遍
 node tools/play.mjs --random 10    # 十个乱按的玩家
@@ -75,7 +76,7 @@ node tools/film/film.mjs           # 游戏自己拍自己的预告片
 | 剧情 | 一章就是一段从上往下读的脚本：说这句，等一下，到你唱，字掉下来（[`ch5_call.js`](js/ch5_call.js)，[`Ch5Call.cs`](unity/Assets/BirdsStillSing/Scripts/Chapters/Ch5Call.cs)） |
 | 光 | 唱出去的音是场景里真的一圈光：越扩越大，照到什么就给什么上色，把岩石的纹路画出来。到了矿井里，只有这一种光（[`engine.js`](js/engine.js)，[`Rock.shader`](unity/Assets/BirdsStillSing/Data/Shaders/Rock.shader)） |
 | 声音 | 全部用 Python 合成，全在这五个音上，所以随便你唱什么都和正在放的合得上（[`sounds.py`](unity/Assets/BirdsStillSing/Tools~/sounds.py)）。人群也是鸟：教室里的合唱是九只小鸟同唱一个音，派对上的笑声是一串往下掉的啾啾。 |
-| 模型 | 鸟是用 Python 拿距离场捏出来的（[`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)）。笼子、房间和城市都是每一章开始时由代码搭起来的。 |
+| 模型 | 鸟是用 Python 拿距离场捏出来的（[`models.py`](unity/Assets/BirdsStillSing/Tools~/models.py)）。场景也是 Python 搭的，一个地方一个函数：家里的阳台、机舱、教室、纸海、矿井（[`sets.py`](unity/Assets/BirdsStillSing/Tools~/sets.py)）。每个零件都知道自己是什么做的，木头、搪瓷、布还是石头；角落里的阴影提前算好，剩下的交给一个着色器（[`Set.shader`](unity/Assets/BirdsStillSing/Data/Shaders/Set.shader)）。 |
 | 你的歌 | 电话里你给妈妈随便唱一句，游戏会记住。黑暗里靠它把别的鸟叫醒，回家以后，她哼的就是它。 |
 | 浏览器 | three.js 打底，上面是自己写的着色器。画得慢的时候会少画一些点，不会变卡。 |
 | 预告片 | 游戏自己一帧一帧演，把每个声音出现的时间记下来；音乐也是用游戏里的乐器、同样的记谱法弹的（[`tools/film`](tools/film)） |

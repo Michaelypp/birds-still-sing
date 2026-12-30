@@ -52,9 +52,10 @@ Shader "BirdsStillSing/Lit"
             {
                 float3 N = normalize(i.n), Vw = normalize(_SSCam - i.w);
                 if (_Double > 0 && dot(N, Vw) < 0) N = -N;
-                float3 base = i.c.rgb; float g = dot(base, float3(.3, .6, .1));
+                float3 base = max(i.c.rgb, 0); float g = dot(base, float3(.3, .6, .1));
                 base = lerp(base, g * float3(.92, .97, 1.05), _Fade) * _Tint.rgb;
-                return float4(Fog(Shade(base, i.c.a, i.w, N, Vw, Pulses(i.w)), i.w), 1);
+                Same();
+                return float4(Fog(Shade(base, max(i.c.a, 0), i.w, N, Vw, Pulses(i.w)), i.w), 1);
             }
             ENDCG
         }

@@ -1,48 +1,30 @@
 // 3. Every line you learn, the machine learns too: in two days, in one hearing, before you finish, before you begin.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng } from './engine.js';
+import { V, MESH, at, beamMat, mesh, node, set, ss, lerp } from './engine.js';
 import { Chapter } from './chapter.js';
 import { Cage, Parrot, Hall, Heron, NOTE, PERCH, MINT } from './actors.js';
 export class Classroom extends Chapter {
   build() {
     const { S, R } = this;
     this.day = 1;
-    this.mood(0);
     S.bloom = 0.7;
     S.vig = 0.5;
     S.shSize = 9;
     S.shAt.set(1, 1, 0);
     S.drift = 0.09;
-    const g = new Geo(),
-      seats = [],
-      W = '#6b4a33',
-      W2 = '#84603f';
-    g.box(60, 0.2, 14, '#4b3a30', at(0, -2.4, 0), 0.01);
-    g.box(13.5, 0.28, 3.6, W2, at(1.2, -0.26, 0), 0.06);
-    g.box(13.0, 2.0, 0.3, W, at(1.2, -1.35, 1.2), 0.04);
-    for (let r = 0; r < 8; r++) {
-      const z = -5.6 - r * 3.1,
-        y = -1.2 + r * 1.32;
-      g.box(50, 3, 3.1, r % 2 ? '#51403a' : '#4a3a35', at(0, y - 2.0, z - 0.2), 0.02);
-      g.box(44, 0.2, 1.7, W2, at(0, y + 0.02, z), 0.05);
-      g.box(44, 0.9, 0.16, W, at(0, y - 0.45, z + 0.75), 0.03);
-      const n = 9 + r;
-      for (let i = 0; i < n; i++) {
-        const x = (i - (n - 1) / 2) * 2.75 + (r % 2 ? 0.4 : 1.1);
-        seats.push({ m: at(x, y + 0.19, z, 0, 0, 0, 0.6) });
-      }
-    }
-    g.box(70, 30, 0.4, '#8d8a7c', at(0, 9, -32), 0.01);
-    for (let i = -4; i <= 4; i++) {
-      g.box(3.1, 11.5, 0.3, '#5d5a50', at(i * 6.2, 12.6, -31.7), 0.05);
-    }
-    g.box(1.6, 2.7, 1.1, W, at(-4.3, -1.05, 0.6), 0.06);
-    g.box(1.9, 0.16, 1.4, W2, at(-4.3, 0.36, 0.6, 0.22), 0.04);
-    g.box(0.62, 0.07, 0.8, '#f3ead2', at(-4.3, 0.5, 0.6, 0.22), 0.02);
-    mesh(R, g, mat({ spec: 0.15, gloss: 16 }));
-    const w = new Geo();
-    for (let i = -4; i <= 4; i++) for (let j = 0; j < 4; j++) w.plane(2.6, 2.55, '#fff6dc', at(i * 6.2, 8.2 + j * 2.8, -31.5), 1);
-    this.win = mat({ glow: 1.5 });
-    mesh(R, w, this.win, { shadow: false });
+    const seats = [];
+    for (let r = 0; r < 8; r++)
+      for (let i = 0; i < 9 + r; i++)
+        seats.push({ m: at((i - (8 + r) / 2) * 2.75 + (r % 2 ? 0.4 : 1.1), -1.2 + r * 1.32 + 0.19, -5.6 - r * 3.1, 0, 0, 0, 0.6) });
+    set(R, 'hall');
+    set(R, 'hall_rows', { shadow: false });
+    this.lamps = set(R, 'hall_lamps', { shadow: false }).material;
+    // outside the windows it gets autumn, then winter
+    const out = k => set(R, k, { shadow: false });
+    this.win = out('hall_sky').material;
+    this.leaves = out('hall_leaves');
+    this.twigs = out('hall_twigs').material;
+    this.beams = beamMat();
+    mesh(R, MESH.hall_beams, this.beams, { shadow: false, order: 40 });
     this.hall = this.obj(new Hall(R, seats, { bob: 0.03 }));
     this.order = seats.map((_, i) => i).sort((a, b) => ((a * 7919) % 104729) - ((b * 7919) % 104729));
     this.cageAndBird({ yaw: -1.0 });
@@ -58,6 +40,7 @@ export class Classroom extends Chapter {
     this.prof2.root.position.set(-4.3, 2.0, 0.3);
     this.prof2.root.visible = false;
     this.prof2.yaw = this.prof2.yawT = -0.4;
+    this.mood(0);
     S.cut(0.9, 2.7, 14.2, 0.75, 1.95, 0, 32);
     this.au.start(this.G.content.music.class);
     this.sung = 0;
@@ -128,15 +111,24 @@ export class Classroom extends Chapter {
     S.skyc('#1d2326', '#30383a', '#141718');
     S.sun([-0.62, 0.62, 0.5], '#ffe2b4', lerp(2.5, 0.22, k), 0.9);
     S.amb('#8fa0a4', '#5b4a3c', lerp(0.95, 0.22, k));
-    S.fog('#97a39f', 16, 62, lerp(0.62, 0.3, k));
+    S.fog('#97a39f', 16, 62, lerp(0.5, 0.3, k));
     if (k > 0.5) S.fog('#1a2a2e', 16, 62, 0.75);
     S.light(0, 0, 3.8, 6, 13, '#ffe9c8', lerp(0.75, 0.35, k));
     S.light(1, 4.6, 2.0, 1.6, 7, MINT, lerp(0, 0.5, k));
     S.light(2, 0, 9, -14, 34, '#9ff5e2', lerp(0, 0.55, k));
-    if (this.win) this.win.uniforms.uGlow.value = lerp(1.5, 0.12, k);
+    if (!this.win) return;
+    // somebody turns off the lamps on the desks. Machines do not need them
+    this.win.uniforms.uGlow.value = lerp(1.7, 0.1, k);
+    this.leaves.material.uniforms.uGlow.value = this.twigs.uniforms.uGlow.value = lerp(1.1, 0.05, k);
+    this.lamps.uniforms.uGlow.value = lerp(1, 0.015, ss(0.05, 0.75, k));
+    this.beams.uniforms.uK.value = lerp(1, 0, ss(0, 0.8, k));
   }
   week(n) {
     this.wk.innerHTML = `<b>${this.ui.T('c_w', { n })}</b>`;
+    const k = ss(3, 10, n),
+      c = this.leaves.material.uniforms.uTint.value;
+    c.set(lerp(1, 2.3, k), lerp(1, 0.95, k), lerp(1, 0.35, k));
+    this.leaves.visible = n < 12;
   }
   sing(i, v) {
     super.sing(i, v);

@@ -1,5 +1,5 @@
 // The mine as a map: tunnels and halls joined softly together, turned into one relief of rock
-import { THREE, V, Geo, at, mesh, node, lerp, clamp, ss, noise2, rockMat } from './engine.js';
+import { THREE, Geo, at, mesh, rockMat, ss, lerp, clamp, noise2 } from './engine.js';
 const smin = (a, b, k) => {
   const h = clamp(0.5 + (0.5 * (b - a)) / k);
   return lerp(b, a, h) - k * h * (1 - h);
@@ -49,13 +49,26 @@ export class Cave {
       W = nx + 1,
       D = new Float32Array(W * (ny + 1)),
       Z = new Float32Array(W * (ny + 1)),
+      X = new Float32Array(W * (ny + 1)),
+      Y = new Float32Array(W * (ny + 1)),
+      E = new Float32Array(W * (ny + 1)),
       g = new Geo(),
       G1 = new Float32Array(W * (ny + 1));
     for (let j = 0; j <= ny; j++)
       for (let i = 0; i <= nx; i++) {
-        const x = this.x0 + i * step,
+        let x = this.x0 + i * step,
           y = this.y0 + j * step,
           d = (D[j * W + i] = this.d(x, y));
+        // the edge of a cliff is seen against the sky: its points move onto one smooth line
+        if (cliff && d < -0.4 && d > -1.7) {
+          const [a, b] = this.grad(x, y);
+          x -= a * (0.4 + d);
+          y -= b * (0.4 + d);
+          d = -0.4;
+        }
+        X[j * W + i] = x;
+        Y[j * W + i] = y;
+        E[j * W + i] = d;
         const n = noise2(x * 0.42 + 9, y * 0.42 + 2) * 1.5 + noise2(x * 1.3, y * 1.3 + 7) * 0.55,
           back = -3.0 - ss(0, 3.2, -d) * 2.2 + n * 0.9,
           front = 1.9 + Math.min(d * 0.28, 1.6) + n * 0.5;
@@ -68,11 +81,11 @@ export class Cave {
           zx = (Z[k + (i < nx ? 1 : 0)] - Z[k - (i > 0 ? 1 : 0)]) / (2 * step),
           zy = (Z[k + (j < ny ? W : 0)] - Z[k - (j > 0 ? W : 0)]) / (2 * step),
           l = Math.hypot(zx, zy, 1),
-          x = this.x0 + i * step,
-          y = this.y0 + j * step,
+          x = X[k],
+          y = Y[k],
           b = 0.55 + 0.6 * noise2(x * 0.8, y * 0.8 + 3);
         const f = (G1[k] = fade ? 1 - ss(this.x1 - 13, this.x1 - 3, x + (noise2(x * 0.45, y * 0.45 + 70) - 0.5) * 9) : 1),
-          e = clamp(D[k] * 0.25 + 0.5, 0.02, 0.98);
+          e = clamp(E[k] * 0.25 + 0.5, 0.02, 0.98);
         g.v(
           x,
           y,
@@ -80,8 +93,8 @@ export class Cave {
           -zx / l,
           -zy / l,
           1 / l,
-          [0.085 * b * f, (1 - ss(-0.1, 0.5, D[k])) * f, e],
-          z * 0.62 + D[k] * 0.22 + noise2(x * 0.2, y * 0.2 + 11) * 1.2,
+          [0.085 * b * f, (1 - ss(-0.1, 0.5, E[k])) * f, e],
+          z * 0.62 + E[k] * 0.22 + noise2(x * 0.2, y * 0.2 + 11) * 1.2,
         );
       }
     for (let j = 0; j < ny; j++)
@@ -89,7 +102,7 @@ export class Cave {
         const a = j * W + i;
         if (fade && G1[a] + G1[a + 1] + G1[a + W] + G1[a + W + 1] < 0.08) continue;
         if (D[a] > 4.5 && D[a + 1] > 4.5 && D[a + W] > 4.5 && D[a + W + 1] > 4.5) continue;
-        if (cliff && Math.min(D[a], D[a + 1], D[a + W], D[a + W + 1]) < -0.62) continue;
+        if (cliff && Math.min(D[a], D[a + 1], D[a + W], D[a + W + 1]) < -1.3) continue;
         g.quad(a, a + 1, a + W + 1, a + W);
       }
     this.mw = Math.ceil((this.x1 - this.x0) / 0.5);

@@ -44,6 +44,7 @@ namespace BirdsStillSing
         public override void Build()
         {
             Ch1Home.Balcony(S, R, fx, cloth, 0, true);
+            Add(new Flock(S, 13, M.V(3, 4.6f, -31), M.V(11, 1.1f, 5)));
             S.shAt = M.V(0, .5f, -2);
             S.shSize = 6.5f;
             S.drift = .08f;
@@ -57,20 +58,9 @@ namespace BirdsStillSing
             S.Mesh(gran.head, new Geo().Ball(.115f, .105f, .115f, "#cfc8bf", M.At(-.135f, .385f, 0)).Ring(.085f, .018f, 18, 6, "#b5483e", M.At(-.105f, .335f, 0, 0, 0, .55f)), wool, true, "bun");
             S.Mesh(gran.tilt, new Geo().Ring(.318f, .074f, 36, 10, "#b8493f", M.At(.085f, .125f, 0, 0, 0, -.36f, 1.27f, 1, .92f)).Ring(.345f, .017f, 36, 6, "#f0cfa4", M.At(.095f, .165f, 0, 0, 0, -.36f, 1.27f, 1, .92f)), wool, true, "scarf");
             // dinner for four
-            var g = new Geo();
-            foreach (Vector2 p in new[] { new Vector2(-1.38f, -1.00f), new Vector2(-.72f, -.58f), new Vector2(.02f, -.44f), new Vector2(.62f, -.86f) })
-            {
-                g.Lathe(Geo.Soft(new[] { .01f, 0, .12f, 0, .13f, .03f, .24f, .15f, .275f, .25f, .265f, .262f, .235f, .20f, .01f, .16f }, 3), 30, "#f4f1e8", M.At(p.x, -.10f, p.y));
-                g.Ring(.262f, .010f, 30, 5, "#3f74ad", M.At(p.x, .122f, p.y));
-                g.Ball(.225f, .105f, .225f, "#fffaf0", M.At(p.x, .105f, p.y), 0, 20, 8);
-            }
-
-            g.Lathe(Geo.Soft(new[] { .01f, 0, .36f, 0, .43f, .05f, .45f, .30f, .44f, .36f }, 3), 34, "#5d6d7c", M.At(PotX, -.10f, PotZ)).Ring(.445f, .022f, 34, 6, "#7f909f", M.At(PotX, .26f, PotZ));
-            for (int k = -1; k <= 1; k += 2)
-                g.Tube(new[] { M.V(PotX + k * .44f, .20f, PotZ), M.V(PotX + k * .58f, .22f, PotZ), M.V(PotX + k * .58f, .12f, PotZ), M.V(PotX + k * .45f, .10f, PotZ) }, .024f, 6, "#39434d", Matrix4x4.identity);
-            S.Mesh(R, g, S.Mat("#ffffff", .6f, 40), true, "bowls and pot");
+            S.Set(R, "dinner");
             lid = S.Node(R, PotX, .27f, PotZ, "lid");
-            S.Mesh(lid, new Geo().Lathe(Geo.Soft(new[] { .44f, 0, .43f, .035f, .26f, .095f, .06f, .12f, .05f, .17f, .085f, .20f, .01f, .215f }, 3), 34, "#74879a", Matrix4x4.identity), S.Mat("#ffffff", .8f, 50), true, "lid");
+            S.Set(lid, "lid");
             // in my place there is a phone
             ph = S.Node(R, Here, Ledge, -3.18f, "phone");
             ph.localRotation = M.XYZ(-.16f, 0, 0);

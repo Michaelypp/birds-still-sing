@@ -16,7 +16,8 @@ namespace BirdsStillSing
         Transform desk2;
         Cage cage2;
         Parrot par, prof2;
-        Material windows;
+        Material windows, lamps, leaf, twigs, beams;
+        Transform leaves;
         Hud.Stat weekLabel;
         readonly List<Text> pops = new List<Text>();
         bool ok;
@@ -32,37 +33,18 @@ namespace BirdsStillSing
             S.shSize = 9;
             S.shAt = M.V(1, 1, 0);
             S.drift = .09f;
-            Matrix4x4 I = Matrix4x4.identity;
-            var g = new Geo();
             var seats = new List<Hall.Seat>();
-            const string W = "#6b4a33", W2 = "#84603f";
-            g.Box(60, .2f, 14, "#4b3a30", M.At(0, -2.4f, 0), .01f);
-            g.Box(13.5f, .28f, 3.6f, W2, M.At(1.2f, -.26f, 0), .06f);
-            g.Box(13.0f, 2.0f, .3f, W, M.At(1.2f, -1.35f, 1.2f), .04f);
             for (int r = 0; r < 8; r++)
-            {
-                float z = -5.6f - r * 3.1f, y = -1.2f + r * 1.32f;
-                g.Box(50, 3, 3.1f, r % 2 == 1 ? "#51403a" : "#4a3a35", M.At(0, y - 2.0f, z - .2f), .02f);
-                g.Box(44, .20f, 1.7f, W2, M.At(0, y + .02f, z), .05f);
-                g.Box(44, .9f, .16f, W, M.At(0, y - .45f, z + .75f), .03f);
-                int n = 9 + r;
-                for (int i = 0; i < n; i++)
-                    seats.Add(new Hall.Seat { m = M.At((i - (n - 1) / 2f) * 2.75f + (r % 2 == 1 ? .4f : 1.1f), y + .19f, z, 0, 0, 0, .60f) });
-            }
-
-            g.Box(70, 30, .4f, "#8d8a7c", M.At(0, 9, -32), .01f);
-            for (int i = -4; i <= 4; i++)
-                g.Box(3.1f, 11.5f, .3f, "#5d5a50", M.At(i * 6.2f, 12.6f, -31.7f), .05f);
-            g.Box(1.6f, 2.7f, 1.1f, W, M.At(-4.3f, -1.05f, .6f), .06f);
-            g.Box(1.9f, .16f, 1.4f, W2, M.At(-4.3f, .36f, .6f, .22f), .04f);
-            g.Box(.62f, .07f, .8f, "#f3ead2", M.At(-4.3f, .50f, .6f, .22f), .02f);
-            S.Mesh(R, g, S.Mat("#ffffff", .15f, 16), true, "hall");
-            var w = new Geo();
-            for (int i = -4; i <= 4; i++)
-                for (int j = 0; j < 4; j++)
-                    w.Plane(2.6f, 2.55f, "#fff6dc", M.At(i * 6.2f, 8.2f + j * 2.8f, -31.5f), 1);
-            windows = S.Mat(glow: 1.5f);
-            S.Mesh(R, w, windows, false, "windows");
+                for (int i = 0; i < 9 + r; i++)
+                    seats.Add(new Hall.Seat { m = M.At((i - (8 + r) / 2f) * 2.75f + (r % 2 == 1 ? .4f : 1.1f), -1.2f + r * 1.32f + .19f, -5.6f - r * 3.1f, 0, 0, 0, .60f) });
+            S.Set(R, "hall");
+            S.Set(R, "hall_rows", null, false);
+            S.Set(R, "hall_lamps", lamps = S.SetMat(), false);
+            // outside the windows it gets autumn, then winter
+            S.Set(R, "hall_sky", windows = S.SetMat(), false);
+            leaves = S.Set(R, "hall_leaves", leaf = S.SetMat(), false);
+            S.Set(R, "hall_twigs", twigs = S.SetMat(), false);
+            beams = S.Beam(R, "hall_beams");
             hall = Add(new Hall(S, seats.ToArray(), .03f));
             seatCount = Mathf.Max(1, seats.Count);
             order = Enumerable.Range(0, seats.Count).OrderBy(i => (long)i * 7919 % 104729).ToList();
@@ -170,18 +152,26 @@ namespace BirdsStillSing
             S.Sky("#1d2326", "#30383a", "#141718");
             S.Sun(-.62f, .62f, .5f, "#ffe2b4", M.Lerp(2.5f, .22f, k), .9f);
             S.Amb("#8fa0a4", "#5b4a3c", M.Lerp(.95f, .22f, k));
-            S.Fog("#97a39f", 16, 62, M.Lerp(.62f, .30f, k));
+            S.Fog("#97a39f", 16, 62, M.Lerp(.5f, .30f, k));
             if (k > .5f)
                 S.Fog("#1a2a2e", 16, 62, .75f);
             S.lamp[0].Set(0, 3.8f, 6, 13, "#ffe9c8", M.Lerp(.75f, .35f, k));
             S.lamp[1].Set(4.6f, 2.0f, 1.6f, 7, Mint, M.Lerp(0, .5f, k));
             S.lamp[2].Set(0, 9, -14, 34, "#9ff5e2", M.Lerp(0, .55f, k));
-            windows.SetFloat("_Glow", M.Lerp(1.5f, .12f, k));
+            // somebody turns off the lamps on the desks. Machines do not need them
+            windows.SetFloat("_Glow", M.Lerp(1.7f, .10f, k));
+            leaf.SetFloat("_Glow", M.Lerp(1.1f, .05f, k));
+            twigs.SetFloat("_Glow", M.Lerp(1.1f, .05f, k));
+            lamps.SetFloat("_Glow", M.Lerp(1, .015f, M.SS(.05f, .75f, k)));
+            beams.SetFloat("_K", 1 - M.SS(0, .8f, k));
         }
 
         void Week(int n)
         {
             weekLabel.Set("", G.content.T("c_w", "n", n));   // 第 {n} 周
+            float k = M.SS(3, 10, n);
+            leaf.SetVector("_Tint", M.V(M.Lerp(1, 2.3f, k), M.Lerp(1, .95f, k), M.Lerp(1, .35f, k)));
+            leaves.gameObject.SetActive(n < 12);
         }
 
         protected override void Each(float dt, float t)

@@ -1,7 +1,7 @@
 // 4. You have to laugh before you understand: whatever you press comes out three quarters of a second late.
-import { V, Geo, at, mat, mesh, node, rad, ss, lerp, clamp, Rng, rgb, TAU } from './engine.js';
+import { V, MESH, Geo, at, mat, beamMat, mesh, node, set, ss, lerp, Rng, TAU } from './engine.js';
 import { Chapter } from './chapter.js';
-import { Cage, Canary, Hall, NOTE, PERCH, CTOP } from './actors.js';
+import { Cage, Canary, Hall, PERCH, CTOP } from './actors.js';
 export class Party extends Chapter {
   build() {
     const { S, R } = this;
@@ -35,9 +35,23 @@ export class Party extends Chapter {
     }
     mesh(R, ln, mat({}), { shadow: false });
     this.hall = this.obj(new Hall(R, seats, { bob: 0.16, cage: '#d59a4a', seed: 8 }));
-    const g = new Geo();
-    g.box(60, 0.2, 40, '#2b1a3c', at(0, -4.1, -8), 0.01);
-    mesh(R, g, mat({ spec: 1.2, gloss: 30 }), { shadow: false });
+    // somebody's living room
+    this.room = set(R, 'party', { shadow: false }).material;
+    const n0 = node(R, 4.9, 8.6, -24.8);
+    n0.rotation.z = 0.05;
+    n0.scale.setScalar(1.25);
+    this.sign = set(n0, 'party_sign', { shadow: false }).material;
+    this.cones = node(R);
+    set(this.cones, 'party_cones', { shadow: false });
+    this.tiles = [0, 1].map(i => set(R, 'party_tiles' + i, { shadow: false }).material);
+    this.beams = [-9.0, -3.6, 4.4, 9.8].map((x, i) => {
+      const q = node(R, x, 11.4, -9.6),
+        m = beamMat();
+      mesh(q, MESH['party_beam' + i], m, { shadow: false, order: 41 });
+      return { q, m };
+    });
+    this.warm = beamMat();
+    mesh(R, MESH.party_glow, this.warm, { shadow: false, order: 40 });
     const b = new Geo(),
       n = 9;
     for (let j = 0; j < n; j++) {
@@ -81,7 +95,6 @@ export class Party extends Chapter {
         s: r.r(0.14, 0.34),
         h: this.fx.halo(0, 0, 0, 1, ['#ff6ab8', '#6ad8ff', '#ffd06a', '#b98aff'][i % 4], 0.28, 1),
       });
-    const bulbs = [];
     for (let i = 0; i < 26; i++) {
       const u = i / 25;
       this.fx.halo(
@@ -234,6 +247,17 @@ export class Party extends Chapter {
       d.h.s = d.s;
       d.h.k = k * (0.6 + b * 0.5) * (Math.sin(d.a) > 0.55 ? 0 : 1);
     }
+    // the room moves with the music
+    this.room.uniforms.uGlow.value = 0.25 + 0.75 * k;
+    this.sign.uniforms.uGlow.value = k * (Math.sin(t * 11) > 0.985 ? 0.3 : 1);
+    const one = Math.floor(this.beat) % 2;
+    this.tiles.forEach((m, i) => (m.uniforms.uGlow.value = k * (i === one ? 0.9 + b * 1.1 : 0.12)));
+    this.cones.position.z = b * 0.05;
+    this.beams.forEach((p, i) => {
+      p.q.rotation.set(0.42 + 0.26 * Math.sin(t * 0.43 + i * 1.9), 0, 0.42 * Math.sin(t * 0.61 + i * 2.3));
+      p.m.uniforms.uK.value = k * (0.55 + 0.45 * b);
+    });
+    this.warm.uniforms.uK.value = 0.35 + 0.65 * k;
     S.light(0, Math.sin(t * 0.7) * 7, 4.5, 3.5, 13, '#ff4f9e', (1.0 + b * 0.6) * k);
     S.light(1, Math.cos(t * 0.55) * 7, 3.0, 4.0, 13, '#4fb8ff', (1.0 + b * 0.5) * k);
     S.light(2, 0.3, 3.6, 6.5, 10, '#ffe6c0', 0.8 * (0.35 + 0.65 * k));
@@ -269,7 +293,7 @@ export class Party extends Chapter {
       p.h.p.set(p.x, p.y + Math.sin(t * 0.3 + p.ph) * 0.5, p.z);
       p.h.k = this.smokeK * (0.75 + 0.25 * Math.sin(t * 0.5 + p.ph * 3)) * (0.35 + 0.65 * k) * ss(12, 9, Math.abs(p.x));
     }
-    S.fog('#231038', lerp(14, 8.5, this.smokeK), lerp(42, 27, this.smokeK), 0.95);
+    S.fog('#231038', lerp(18, 8.5, this.smokeK), lerp(78, 27, ss(0, 0.8, this.smokeK)), 0.95);
     this.eyes.forEach((h, i) => (h.k = this.stare * (Math.sin(t * 0.7 + (i >> 1) * 2.4) > 0.96 ? 0 : 1)));
     const hue = i => 0.55 + 0.45 * Math.sin(t * 1.6 + i * 2.1);
     this.brew.uniforms.uTint.value.set(hue(0), hue(1) * 0.7, hue(2));
