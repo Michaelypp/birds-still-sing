@@ -1042,6 +1042,12 @@ export class Stage {
     return l;
   }
   reset() {
+    // the last place leaves the graphics card too; a shape that is needed again goes back there by itself
+    this.root.traverse(o => {
+      o.geometry?.dispose();
+      o.material?.uniforms?.uMem?.value?.dispose();
+      if (o.isInstancedMesh) o.dispose();
+    });
     while (this.root.children.length) this.root.remove(this.root.children[0]);
     this.root.position.set(0, 0, 0);
     this.root.rotation.set(0, 0, 0);
